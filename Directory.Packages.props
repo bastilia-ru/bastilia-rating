@@ -27,7 +27,7 @@
     <PackageVersion Include="Verify.Xunit" Version="31.12.5" />
     <PackageVersion Include="JoinRpg.Common.KogdaIgraClient" Version="2026.9.786" />
     <PackageVersion Include="JoinRpg.Common.PrimitiveTypes.SourceGenerator" Version="2026.9.786" />
-    <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.10.0" />
+    <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.10.1" />
     <PackageVersion Include="Markdig" Version="1.6.0" />
     <PackageVersion Include="JoinRpg.Common.WebInfrastructure.Interfaces" Version="2026.9.786" />
     <PackageVersion Include="Telegram.Bot" Version="22.10.5" />
