@@ -50,7 +50,7 @@ builder.Services.AddTransient<CalendarService>();
 
 builder.Services.AddTransient<ICalService>();
 builder.Services.AddTransient<KiAddService>();
-builder.Services.AddTelegramNewsSender();
+builder.Services.AddTelegramNewsSender(builder.Configuration);
 builder.Services.AddUserLinkLocator();
 
 

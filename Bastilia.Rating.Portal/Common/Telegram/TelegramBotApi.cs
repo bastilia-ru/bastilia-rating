@@ -20,12 +20,6 @@ internal class TelegramBotApi(IOptions<TelegramBotOptions> options) : ITelegramB
             linkPreviewOptions: new LinkPreviewOptions { IsDisabled = true },
             cancellationToken: cancellationToken);
 
-    public async Task<string?> GetMyUserNameAsync(CancellationToken cancellationToken = default)
-    {
-        var me = await client.Value.GetMe(cancellationToken);
-        return me.Username;
-    }
-
     public async Task SetWebhookAsync(string url, string secret, CancellationToken cancellationToken = default)
         => await client.Value.SetWebhook(
             url,

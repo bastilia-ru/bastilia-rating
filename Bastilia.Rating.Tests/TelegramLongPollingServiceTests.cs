@@ -189,7 +189,6 @@ public class TelegramLongPollingServiceTests
             return Task.CompletedTask;
         }
 
-        public Task<string?> GetMyUserNameAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task SetWebhookAsync(string url, string secret, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
         public Task DeleteWebhookAsync(CancellationToken cancellationToken = default)

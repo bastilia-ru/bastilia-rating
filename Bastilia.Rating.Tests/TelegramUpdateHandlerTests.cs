@@ -157,7 +157,6 @@ public class TelegramUpdateHandlerTests : IDisposable
             return Task.CompletedTask;
         }
 
-        public Task<string?> GetMyUserNameAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<IReadOnlyList<Update>> GetUpdatesAsync(int offset, TimeSpan timeout, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task SetWebhookAsync(string url, string secret, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task DeleteWebhookAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();

@@ -25,10 +25,6 @@ internal class LoggingTelegramBotApi(ITelegramBotApi inner, ILogger<LoggingTeleg
         => LogAsync("SendMessage", $"SendMessage(chat={chatId.Value})", DefaultSlowCallThreshold,
             () => inner.SendHtmlMessageAsync(chatId, html, cancellationToken), cancellationToken);
 
-    public Task<string?> GetMyUserNameAsync(CancellationToken cancellationToken = default)
-        => LogAsync("GetMe", "GetMe", DefaultSlowCallThreshold,
-            async () => await inner.GetMyUserNameAsync(cancellationToken), cancellationToken);
-
     public Task SetWebhookAsync(string url, string secret, CancellationToken cancellationToken = default)
         => LogAsync("SetWebhook", $"SetWebhook({url})", DefaultSlowCallThreshold,
             async () => await inner.SetWebhookAsync(url, secret, cancellationToken), cancellationToken);
