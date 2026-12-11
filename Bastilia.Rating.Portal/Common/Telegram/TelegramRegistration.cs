@@ -1,11 +1,12 @@
 using Bastilia.Rating.Domain;
+using JoinRpg.Common.Telegram;
 using Microsoft.Extensions.Options;
 
 namespace Bastilia.Rating.Portal.Common.Telegram;
 
 public static class TelegramRegistration
 {
-    public static IServiceCollection AddTelegramNewsSender(this IServiceCollection services)
+    public static IServiceCollection AddTelegramNewsSender(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions<TelegramBotOptions>().BindConfiguration("Telegram");
         // Логируем эффективную конфигурацию (прокси!, токен/пароль маскируем) —
@@ -27,14 +28,9 @@ public static class TelegramRegistration
         services.AddHostedService<TelegramWebhookRegistrar>();
         services.AddHostedService<TelegramLongPollingService>();
 
-        // TODO[JoinRpg.Common.WebInfrastructure]: meter'ы System.Net.Http / System.Net.NameResolution
-        // продублированы в AddJoinOpenTelemetry (joinrpg-net) — выпилить этот вызов при обновлении пакета.
-        services.AddOpenTelemetry()
-            .WithMetrics(metrics => metrics.AddMeter("System.Net.Http", "System.Net.NameResolution"));
-
-        // Telegram — опциональная интеграция, поэтому без тега "ready": выключенный
-        // Telegram не должен задерживать /health/ready.
-        services.AddHealthChecks().AddCheck<TelegramHealthCheck>("Telegram client");
+        // Транспорт отправки из JoinRpg.Common.Telegram. Health check "Telegram client"
+        // (без тега "ready") регистрирует AddJoinWebPlatform и проверяет именно его.
+        services.AddJoinRpgTelegram(configuration);
 
         return services;
     }
