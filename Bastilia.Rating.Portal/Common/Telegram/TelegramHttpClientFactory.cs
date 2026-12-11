@@ -1,4 +1,5 @@
 using System.Net;
+using JoinRpg.Common.Telegram;
 
 namespace Bastilia.Rating.Portal.Common.Telegram;
 

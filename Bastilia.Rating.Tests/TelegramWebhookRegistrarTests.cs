@@ -1,5 +1,5 @@
 using Bastilia.Rating.Portal.Common.Telegram;
-using JoinRpg.Common.PrimitiveTypes;
+using JoinRpg.Common.Telegram;
 using JoinRpg.Common.WebInfrastructure;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -16,11 +16,13 @@ public class TelegramWebhookRegistrarTests
         RatingHost = "rating.bastilia.ru",
     };
 
+    private static TelegramBotOptions EnabledBot => new() { BotId = new TelegramChatId(42), BotSecret = "s" };
+
     [Fact]
     public async Task DisabledTelegram_DoesNotCallApi()
     {
         var fake = new FakeTelegramBotApi();
-        var registrar = CreateRegistrar(new TelegramBotOptions { BotId = 0, WebhookSecret = "secret" }, fake);
+        var registrar = CreateRegistrar(new TelegramBotOptions(), new BastiliaTelegramOptions { WebhookSecret = "secret", Transport = TelegramTransport.Webhook }, fake);
 
         await RunRegistrar(registrar);
 
@@ -31,7 +33,7 @@ public class TelegramWebhookRegistrarTests
     public async Task EnabledWithoutSecret_DoesNotCallApi()
     {
         var fake = new FakeTelegramBotApi();
-        var registrar = CreateRegistrar(new TelegramBotOptions { BotId = 42, BotSecret = "s", Transport = TelegramTransport.Webhook }, fake);
+        var registrar = CreateRegistrar(EnabledBot, new BastiliaTelegramOptions { Transport = TelegramTransport.Webhook }, fake);
 
         await RunRegistrar(registrar);
 
@@ -42,7 +44,7 @@ public class TelegramWebhookRegistrarTests
     public async Task EnabledWithSecret_CallsDeleteThenSetWithExpectedUrl()
     {
         var fake = new FakeTelegramBotApi();
-        var registrar = CreateRegistrar(new TelegramBotOptions { BotId = 42, BotSecret = "s", WebhookSecret = "secret", Transport = TelegramTransport.Webhook }, fake);
+        var registrar = CreateRegistrar(EnabledBot, new BastiliaTelegramOptions { WebhookSecret = "secret", Transport = TelegramTransport.Webhook }, fake);
 
         await RunRegistrar(registrar);
 
@@ -53,7 +55,7 @@ public class TelegramWebhookRegistrarTests
     public async Task ApiThrows_DoesNotPropagate()
     {
         var fake = new FakeTelegramBotApi { ExceptionToThrow = new HttpRequestException("connection failed") };
-        var registrar = CreateRegistrar(new TelegramBotOptions { BotId = 42, BotSecret = "s", WebhookSecret = "secret", Transport = TelegramTransport.Webhook }, fake);
+        var registrar = CreateRegistrar(EnabledBot, new BastiliaTelegramOptions { WebhookSecret = "secret", Transport = TelegramTransport.Webhook }, fake);
 
         await RunRegistrar(registrar);
     }
@@ -72,16 +74,13 @@ public class TelegramWebhookRegistrarTests
         await registrar.StopAsync(CancellationToken.None);
     }
 
-    private static TelegramWebhookRegistrar CreateRegistrar(TelegramBotOptions options, FakeTelegramBotApi fake)
-        => new(NullLogger<TelegramWebhookRegistrar>.Instance, Options.Create(options), Options.Create(HostNames), fake);
+    private static TelegramWebhookRegistrar CreateRegistrar(TelegramBotOptions botOptions, BastiliaTelegramOptions options, FakeTelegramBotApi fake)
+        => new(NullLogger<TelegramWebhookRegistrar>.Instance, Options.Create(botOptions), Options.Create(options), Options.Create(HostNames), fake);
 
     private sealed class FakeTelegramBotApi : ITelegramBotApi
     {
         public List<string> Calls { get; } = [];
         public Exception? ExceptionToThrow { get; set; }
-
-        public Task SendHtmlMessageAsync(TelegramChatId chatId, TelegramHtmlString html, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
 
         public Task<IReadOnlyList<Telegram.Bot.Types.Update>> GetUpdatesAsync(int offset, TimeSpan timeout, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();

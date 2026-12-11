@@ -1,5 +1,4 @@
 using Bastilia.Rating.Portal.Common.Telegram;
-using JoinRpg.Common.PrimitiveTypes;
 using Microsoft.Extensions.Logging.Abstractions;
 using Telegram.Bot.Types;
 
@@ -28,14 +27,13 @@ public class LoggingTelegramBotApiTests : IDisposable
     [Fact]
     public async Task FailedNonGenericOverloadCall_PropagatesExceptionAndRecordsFailureMetric()
     {
-        var fake = new FakeTelegramBotApi { SendException = new InvalidOperationException("proxy is dead") };
+        var fake = new FakeTelegramBotApi { DeleteWebhookException = new InvalidOperationException("proxy is dead") };
         var api = new LoggingTelegramBotApi(fake, NullLogger<LoggingTelegramBotApi>.Instance);
 
-        await Should.ThrowAsync<InvalidOperationException>(
-            () => api.SendHtmlMessageAsync(new TelegramChatId(42), new TelegramHtmlString("текст")));
+        await Should.ThrowAsync<InvalidOperationException>(() => api.DeleteWebhookAsync());
 
         collector.Measurements.Any(m => m.Instrument == "telegram.api.duration"
-            && Equals(m.Tags.GetValueOrDefault("method"), "SendMessage")
+            && Equals(m.Tags.GetValueOrDefault("method"), "DeleteWebhook")
             && Equals(m.Tags.GetValueOrDefault("result"), nameof(InvalidOperationException))).ShouldBeTrue();
     }
 
@@ -94,20 +92,17 @@ public class LoggingTelegramBotApiTests : IDisposable
     {
         public int GetUpdatesCalls { get; private set; }
         public IReadOnlyList<Update> Updates { get; set; } = [];
-        public Exception? SendException { get; set; }
+        public Exception? DeleteWebhookException { get; set; }
         public Exception? GetUpdatesException { get; set; }
         public bool CancelGetUpdatesByCaller { get; set; }
-
-        public Task SendHtmlMessageAsync(TelegramChatId chatId, TelegramHtmlString html, CancellationToken cancellationToken = default)
-            => SendException is null
-                ? Task.CompletedTask
-                : Task.FromException(SendException);
 
         public Task SetWebhookAsync(string url, string secret, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
         public Task DeleteWebhookAsync(CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
+            => DeleteWebhookException is null
+                ? Task.CompletedTask
+                : Task.FromException(DeleteWebhookException);
 
         public Task<IReadOnlyList<Update>> GetUpdatesAsync(int offset, TimeSpan timeout, CancellationToken cancellationToken = default)
         {

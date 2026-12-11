@@ -1,11 +1,11 @@
 using System.Diagnostics;
-using JoinRpg.Common.PrimitiveTypes;
 using Telegram.Bot.Types;
 
 namespace Bastilia.Rating.Portal.Common.Telegram;
 
 /// <summary>
-/// Логирует вызовы Telegram Bot API: метод, длительность, результат.
+/// Логирует вызовы управляющего Telegram Bot API (webhook, long polling): метод, длительность,
+/// результат. Отправку сообщений логирует и меряет сам JoinRpg.Common.Telegram.
 /// Успешные быстрые вызовы — в Debug (long polling обращается к API постоянно);
 /// медленные и падающие — в Information/Warning: именно они и есть симптом
 /// проблем со связностью (прокси, пул соединений), а не шум успешной работы.
@@ -20,10 +20,6 @@ internal class LoggingTelegramBotApi(ITelegramBotApi inner, ILogger<LoggingTeleg
     // Bot API штатно держит long polling ровно timeout секунд при пустой очереди
     // апдейтов: «медленным» getUpdates считаем только с запасом сверх timeout.
     private static readonly TimeSpan LongPollingSlack = TimeSpan.FromSeconds(10);
-
-    public Task SendHtmlMessageAsync(TelegramChatId chatId, TelegramHtmlString html, CancellationToken cancellationToken = default)
-        => LogAsync("SendMessage", $"SendMessage(chat={chatId.Value})", DefaultSlowCallThreshold,
-            () => inner.SendHtmlMessageAsync(chatId, html, cancellationToken), cancellationToken);
 
     public Task SetWebhookAsync(string url, string secret, CancellationToken cancellationToken = default)
         => LogAsync("SetWebhook", $"SetWebhook({url})", DefaultSlowCallThreshold,

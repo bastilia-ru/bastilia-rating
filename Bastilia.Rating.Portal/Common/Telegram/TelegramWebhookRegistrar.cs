@@ -1,3 +1,4 @@
+using JoinRpg.Common.Telegram;
 using JoinRpg.Common.WebInfrastructure;
 using Microsoft.Extensions.Options;
 
@@ -10,7 +11,8 @@ namespace Bastilia.Rating.Portal.Common.Telegram;
 /// </summary>
 internal class TelegramWebhookRegistrar(
     ILogger<TelegramWebhookRegistrar> logger,
-    IOptions<TelegramBotOptions> options,
+    IOptions<TelegramBotOptions> botOptions,
+    IOptions<BastiliaTelegramOptions> options,
     IOptions<JoinRpgHostNamesOptions> hostNames,
     ITelegramBotApi botApi) : BackgroundService
 {
@@ -18,7 +20,7 @@ internal class TelegramWebhookRegistrar(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!options.Value.Enabled)
+        if (!botOptions.Value.IsEnabled)
         {
             logger.LogInformation("Telegram не настроен, webhook не регистрируется");
             return;

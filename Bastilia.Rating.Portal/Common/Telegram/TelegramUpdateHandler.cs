@@ -1,5 +1,6 @@
 using Bastilia.Rating.Domain;
 using JoinRpg.Common.PrimitiveTypes;
+using JoinRpg.Common.Telegram;
 using JoinRpg.Common.WebInfrastructure;
 using Microsoft.Extensions.Options;
 using Telegram.Bot.Types;
@@ -8,7 +9,7 @@ namespace Bastilia.Rating.Portal.Common.Telegram;
 
 internal class TelegramUpdateHandler(
     IBastiliaMemberRepository memberRepository,
-    ITelegramBotApi botApi,
+    ITelegramServiceFactory telegramServiceFactory,
     WelcomeMessageBuilder welcomeMessageBuilder,
     IOptions<JoinRpgHostNamesOptions> hostNames,
     ILogger<TelegramUpdateHandler> logger)
@@ -31,16 +32,26 @@ internal class TelegramUpdateHandler(
             member is null ? "нет (пользователь не привязан)" : $"{member.JoinrpgUserId} ({member.UserName})");
         var message = welcomeMessageBuilder.BuildMessage(member, hostNames.Value.RatingHost);
 
-        try
+        // Ошибки Bot API и сети пакет возвращает результатом, отмену и неожиданные
+        // исключения — пробрасывает: их обрабатывают webhook-эндпоинт и long polling.
+        var result = await telegramServiceFactory.GetSender().SendAsync(
+            new TelegramOutgoingMessage(new TelegramChatId(chatId), message, TelegramTextFormat.Html),
+            cancellationToken);
+
+        switch (result)
         {
-            await botApi.SendHtmlMessageAsync(new TelegramChatId(chatId), new TelegramHtmlString(message), cancellationToken);
-            TelegramMetrics.SendSucceeded("welcome");
-        }
-        catch (Exception exception)
-        {
-            var (retryable, category, errorMessage) = TelegramErrorClassifier.Classify(exception);
-            TelegramMetrics.SendFailed("welcome", category, retryable);
-            logger.LogWarning(exception, "Не удалось отправить приветствие на /start в Telegram (повторяемая ошибка: {Retryable}): {ErrorMessage}", retryable, errorMessage);
+            case TelegramSendSucceeded:
+                TelegramMetrics.SendSucceeded("welcome");
+                break;
+            case TelegramSendDisabled:
+                logger.LogInformation("Telegram не настроен, приветствие на /start не отправлено");
+                TelegramMetrics.SendSkipped("welcome", "Telegram не настроен");
+                break;
+            case TelegramSendFailed { Error: var error }:
+                TelegramMetrics.SendFailed("welcome", error.Kind.ToString(), error.IsRetryable);
+                logger.LogWarning("Не удалось отправить приветствие на /start в Telegram: {ErrorKind} (повторяемая ошибка: {Retryable}): {ErrorDescription}",
+                    error.Kind, error.IsRetryable, error.Description);
+                break;
         }
     }
 }

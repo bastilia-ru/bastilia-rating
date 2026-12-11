@@ -20,5 +20,5 @@ public record NewsSendResult(NewsSendOutcome Outcome, bool Retryable, string? Er
 
 public interface ITelegramNewsSender
 {
-    Task<NewsSendResult> Send(ProjectNews news, string projectName, string? projectSlug);
+    Task<NewsSendResult> Send(ProjectNews news, string projectName, string? projectSlug, CancellationToken cancellationToken = default);
 }
