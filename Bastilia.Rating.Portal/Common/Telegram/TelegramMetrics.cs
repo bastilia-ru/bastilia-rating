@@ -24,7 +24,7 @@ public static class TelegramMetrics
     private static readonly Histogram<double> apiDuration = meter.CreateHistogram<double>(
         "telegram.api.duration",
         unit: "s",
-        description: "Длительность вызовов Telegram Bot API (всех: sending, GetMe, GetUpdates и т.д.)");
+        description: "Длительность вызовов Telegram Bot API через собственный клиент: sending, SetWebhook, GetUpdates и т.д.)");
 
     public static void SendSucceeded(string kind)
         => sends.Add(1,
