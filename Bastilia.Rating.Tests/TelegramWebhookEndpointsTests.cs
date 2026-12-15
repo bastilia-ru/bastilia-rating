@@ -115,7 +115,7 @@ public class TelegramWebhookEndpointsTests : IDisposable
     };
 
     private static TelegramUpdateHandler CreateHandler(FakeTelegramServiceFactory factory)
-        => new(new FakeMemberRepository(), factory, new WelcomeMessageBuilder(), Options.Create(HostNames), NullLogger<TelegramUpdateHandler>.Instance);
+        => new(new FakeMemberRepository(), factory, TelegramTestFactory.CreateWelcomeMessageBuilder(), Options.Create(HostNames), NullLogger<TelegramUpdateHandler>.Instance);
 
     public void Dispose() => collector.Dispose();
 }

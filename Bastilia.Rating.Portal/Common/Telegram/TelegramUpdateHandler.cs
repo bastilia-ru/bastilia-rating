@@ -35,7 +35,7 @@ internal class TelegramUpdateHandler(
         // Ошибки Bot API и сети пакет возвращает результатом, отмену и неожиданные
         // исключения — пробрасывает: их обрабатывают webhook-эндпоинт и long polling.
         var result = await telegramServiceFactory.GetSender().SendAsync(
-            new TelegramOutgoingMessage(new TelegramChatId(chatId), message, TelegramTextFormat.Html),
+            new TelegramOutgoingMessage(new TelegramChatId(chatId), message.Contents, TelegramTextFormat.Html),
             cancellationToken);
 
         switch (result)
