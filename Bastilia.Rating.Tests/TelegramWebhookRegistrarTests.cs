@@ -83,9 +83,6 @@ public class TelegramWebhookRegistrarTests
         public Task SendHtmlMessageAsync(TelegramChatId chatId, TelegramHtmlString html, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<string?> GetMyUserNameAsync(CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
         public Task<IReadOnlyList<Telegram.Bot.Types.Update>> GetUpdatesAsync(int offset, TimeSpan timeout, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 

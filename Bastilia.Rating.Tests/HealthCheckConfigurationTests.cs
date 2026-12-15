@@ -1,9 +1,13 @@
+using Bastilia.Rating.Database;
 using Bastilia.Rating.Portal.Common;
 using Bastilia.Rating.Portal.Common.Telegram;
 using JoinRpg.Common.WebInfrastructure;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace Bastilia.Rating.Tests;
@@ -11,6 +15,7 @@ namespace Bastilia.Rating.Tests;
 /// <summary>
 /// Регрессия на настройку health-чеков: чек без явного timeout: получает дефолтный таймаут
 /// (иначе вместе с ним висит весь /health), а чек базы данных участвует в /health/ready.
+/// Чек «Telegram client» — единственный и без тега "ready".
 /// </summary>
 public class HealthCheckConfigurationTests
 {
@@ -43,6 +48,36 @@ public class HealthCheckConfigurationTests
 
         services.Any(descriptor => descriptor.ServiceType == typeof(IConfigureOptions<HealthCheckServiceOptions>))
             .ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task TelegramClientCheck_RegisteredOnceWithoutReadyTag()
+    {
+        // "Telegram client" регистрирует AddJoinWebPlatform; свой чек с тем же именем
+        // ломает HealthCheckService. Выключенный Telegram не должен задерживать
+        // /health/ready, поэтому тега "ready" нет.
+        var configuration = TelegramTransportConfigurationTests.LoadDefaultAppSettings();
+        var services = new ServiceCollection();
+        services.AddSingleton(configuration);
+        services.AddJoinWebPlatform<AppDbContext>(
+            environment: new TestWebHostEnvironment(),
+            appName: "Bastilia.Rating.Tests",
+            telemetryServiceNames: ["Bastilia.Rating.Tests"]);
+        services.AddTelegramNewsSender(configuration);
+        using var provider = services.BuildServiceProvider();
+
+        var registration = provider
+            .GetRequiredService<IOptions<HealthCheckServiceOptions>>()
+            .Value
+            .Registrations
+            .Where(registration => registration.Name == "Telegram client")
+            .ShouldHaveSingleItem();
+        registration.Tags.ShouldNotContain("ready");
+
+        // Конфигурация по умолчанию — Telegram выключен: Degraded без сетевого вызова.
+        var result = await registration.Factory(provider)
+            .CheckHealthAsync(new HealthCheckContext { Registration = registration });
+        result.Status.ShouldBe(HealthStatus.Degraded);
     }
 
     [Fact]
@@ -111,6 +146,16 @@ public class HealthCheckConfigurationTests
         }
 
         return new ConfigurationBuilder().AddInMemoryCollection(values).Build();
+    }
+
+    private sealed class TestWebHostEnvironment : IWebHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = Environments.Production;
+        public string ApplicationName { get; set; } = "Bastilia.Rating.Tests";
+        public string WebRootPath { get; set; } = AppContext.BaseDirectory;
+        public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
+        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 
     private static TelegramBotOptions BindTelegramOptions(IConfiguration configuration)

@@ -12,33 +12,35 @@ public class LoggingTelegramBotApiTests : IDisposable
     [Fact]
     public async Task SuccessfulCall_DelegatesAndRecordsSuccessMetric()
     {
-        var fake = new FakeTelegramBotApi { UserName = "bastilia_bot" };
+        Update[] updates = [new Update { Id = 7 }];
+        var fake = new FakeTelegramBotApi { Updates = updates };
         var api = new LoggingTelegramBotApi(fake, NullLogger<LoggingTelegramBotApi>.Instance);
 
-        var userName = await api.GetMyUserNameAsync();
+        var result = await api.GetUpdatesAsync(offset: 3, TimeSpan.FromSeconds(25));
 
-        userName.ShouldBe("bastilia_bot");
-        fake.GetMeCalls.ShouldBe(1);
+        result.ShouldBe(updates);
+        fake.GetUpdatesCalls.ShouldBe(1);
         collector.Measurements.Any(m => m.Instrument == "telegram.api.duration"
-            && Equals(m.Tags.GetValueOrDefault("method"), "GetMe")
+            && Equals(m.Tags.GetValueOrDefault("method"), "GetUpdates")
             && Equals(m.Tags.GetValueOrDefault("result"), "success")).ShouldBeTrue();
     }
 
     [Fact]
-    public async Task FailedGenericOverloadCall_PropagatesExceptionAndRecordsFailureMetric()
+    public async Task FailedNonGenericOverloadCall_PropagatesExceptionAndRecordsFailureMetric()
     {
-        var fake = new FakeTelegramBotApi { GetMeException = new InvalidOperationException("proxy is dead") };
+        var fake = new FakeTelegramBotApi { SendException = new InvalidOperationException("proxy is dead") };
         var api = new LoggingTelegramBotApi(fake, NullLogger<LoggingTelegramBotApi>.Instance);
 
-        await Should.ThrowAsync<InvalidOperationException>(() => api.GetMyUserNameAsync());
+        await Should.ThrowAsync<InvalidOperationException>(
+            () => api.SendHtmlMessageAsync(new TelegramChatId(42), new TelegramHtmlString("текст")));
 
         collector.Measurements.Any(m => m.Instrument == "telegram.api.duration"
-            && Equals(m.Tags.GetValueOrDefault("method"), "GetMe")
+            && Equals(m.Tags.GetValueOrDefault("method"), "SendMessage")
             && Equals(m.Tags.GetValueOrDefault("result"), nameof(InvalidOperationException))).ShouldBeTrue();
     }
 
     [Fact]
-    public async Task FailedCall_PropagatesExceptionAndRecordsFailureMetric()
+    public async Task FailedGenericOverloadCall_PropagatesExceptionAndRecordsFailureMetric()
     {
         var fake = new FakeTelegramBotApi { GetUpdatesException = new InvalidOperationException("proxy is dead") };
         var api = new LoggingTelegramBotApi(fake, NullLogger<LoggingTelegramBotApi>.Instance);
@@ -53,13 +55,14 @@ public class LoggingTelegramBotApiTests : IDisposable
     [Fact]
     public async Task CallerCancellation_PropagatesWithoutFailureMetric()
     {
-        var fake = new FakeTelegramBotApi { CancelGetMeByCaller = true };
+        var fake = new FakeTelegramBotApi { CancelGetUpdatesByCaller = true };
         var api = new LoggingTelegramBotApi(fake, NullLogger<LoggingTelegramBotApi>.Instance);
         using var cts = new CancellationTokenSource();
         cts.Cancel();
         var measurementsBefore = collector.Measurements.Count;
 
-        await Should.ThrowAsync<OperationCanceledException>(() => api.GetMyUserNameAsync(cts.Token));
+        await Should.ThrowAsync<OperationCanceledException>(
+            () => api.GetUpdatesAsync(offset: 3, TimeSpan.FromSeconds(25), cts.Token));
 
         // Штатная отмена вызывающим кодом — не поломка: метрика api.duration не пишется.
         // (Параллельные тестовые классы пишут свои измерения в тот же listener —
@@ -74,13 +77,14 @@ public class LoggingTelegramBotApiTests : IDisposable
     {
         // Таймаут HttpClient — TaskCanceledException, не связанный с токеном вызывающего:
         // главный симптом «прокси молчит», должен остаться в метриках и Warning-логе.
-        var fake = new FakeTelegramBotApi { GetMeException = new TaskCanceledException() };
+        var fake = new FakeTelegramBotApi { GetUpdatesException = new TaskCanceledException() };
         var api = new LoggingTelegramBotApi(fake, NullLogger<LoggingTelegramBotApi>.Instance);
 
-        await Should.ThrowAsync<TaskCanceledException>(() => api.GetMyUserNameAsync(CancellationToken.None));
+        await Should.ThrowAsync<TaskCanceledException>(
+            () => api.GetUpdatesAsync(offset: 3, TimeSpan.FromSeconds(25), CancellationToken.None));
 
         collector.Measurements.Any(m => m.Instrument == "telegram.api.duration"
-            && Equals(m.Tags.GetValueOrDefault("method"), "GetMe")
+            && Equals(m.Tags.GetValueOrDefault("method"), "GetUpdates")
             && Equals(m.Tags.GetValueOrDefault("result"), nameof(TaskCanceledException))).ShouldBeTrue();
     }
 
@@ -88,27 +92,16 @@ public class LoggingTelegramBotApiTests : IDisposable
 
     private sealed class FakeTelegramBotApi : ITelegramBotApi
     {
-        public int GetMeCalls { get; private set; }
-        public string? UserName { get; set; }
-        public Exception? GetMeException { get; set; }
+        public int GetUpdatesCalls { get; private set; }
+        public IReadOnlyList<Update> Updates { get; set; } = [];
+        public Exception? SendException { get; set; }
         public Exception? GetUpdatesException { get; set; }
-        public bool CancelGetMeByCaller { get; set; }
+        public bool CancelGetUpdatesByCaller { get; set; }
 
         public Task SendHtmlMessageAsync(TelegramChatId chatId, TelegramHtmlString html, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public Task<string?> GetMyUserNameAsync(CancellationToken cancellationToken = default)
-        {
-            GetMeCalls++;
-            if (CancelGetMeByCaller)
-            {
-                throw new OperationCanceledException(cancellationToken);
-            }
-
-            return GetMeException is null
-                ? Task.FromResult(UserName)
-                : Task.FromException<string?>(GetMeException);
-        }
+            => SendException is null
+                ? Task.CompletedTask
+                : Task.FromException(SendException);
 
         public Task SetWebhookAsync(string url, string secret, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
@@ -117,8 +110,16 @@ public class LoggingTelegramBotApiTests : IDisposable
             => throw new NotSupportedException();
 
         public Task<IReadOnlyList<Update>> GetUpdatesAsync(int offset, TimeSpan timeout, CancellationToken cancellationToken = default)
-            => GetUpdatesException is null
-                ? Task.FromResult<IReadOnlyList<Update>>([])
+        {
+            GetUpdatesCalls++;
+            if (CancelGetUpdatesByCaller)
+            {
+                throw new OperationCanceledException(cancellationToken);
+            }
+
+            return GetUpdatesException is null
+                ? Task.FromResult(Updates)
                 : Task.FromException<IReadOnlyList<Update>>(GetUpdatesException);
+        }
     }
 }
