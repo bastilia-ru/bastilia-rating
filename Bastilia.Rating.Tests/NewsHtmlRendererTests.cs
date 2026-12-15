@@ -7,10 +7,12 @@ public class NewsHtmlRendererTests
 {
     private readonly NewsHtmlRenderer renderer = TelegramTestFactory.CreateHtmlRenderer();
 
+    private string Render(string markdown) => renderer.RenderMarkdownToTelegramHtml(markdown).Contents;
+
     [Fact]
     public void BoldMarkdown_BecomesStrong()
     {
-        var result = renderer.RenderMarkdownToTelegramHtml("**жирный**");
+        var result = Render("**жирный**");
 
         result.ShouldContain("<strong>жирный</strong>");
     }
@@ -18,7 +20,7 @@ public class NewsHtmlRendererTests
     [Fact]
     public void LinkMarkdown_BecomesAnchorWithHref()
     {
-        var result = renderer.RenderMarkdownToTelegramHtml("[текст](https://example.com)");
+        var result = Render("[текст](https://example.com)");
 
         result.ShouldContain("<a href=\"https://example.com/\" target=\"_blank\" rel=\"nofollow\">текст</a>");
     }
@@ -26,7 +28,7 @@ public class NewsHtmlRendererTests
     [Fact]
     public void ScriptTag_IsStripped()
     {
-        var result = renderer.RenderMarkdownToTelegramHtml("<script>alert(1)</script>привет");
+        var result = Render("<script>alert(1)</script>привет");
 
         result.ShouldNotContain("<script");
         result.ShouldNotContain("</script");
@@ -36,7 +38,7 @@ public class NewsHtmlRendererTests
     [Fact]
     public void JavascriptLink_HrefIsRemoved()
     {
-        var result = renderer.RenderMarkdownToTelegramHtml("[клик](javascript:alert(1))");
+        var result = Render("[клик](javascript:alert(1))");
 
         result.ShouldNotContain("javascript:");
         result.ShouldContain("клик");
@@ -45,7 +47,7 @@ public class NewsHtmlRendererTests
     [Fact]
     public void MailtoLink_HrefPassesThrough()
     {
-        var result = renderer.RenderMarkdownToTelegramHtml("[почта](mailto:test@example.com)");
+        var result = Render("[почта](mailto:test@example.com)");
 
         result.ShouldContain("<a href=\"mailto:test@example.com\" target=\"_blank\" rel=\"nofollow\">почта</a>");
     }
@@ -53,18 +55,64 @@ public class NewsHtmlRendererTests
     [Fact]
     public void TwoParagraphs_SeparatedByNewline()
     {
-        var result = renderer.RenderMarkdownToTelegramHtml("один\n\nдва");
+        var result = Render("один\n\nдва");
 
         Regex.IsMatch(result, "один\n+два").ShouldBeTrue();
     }
 
     [Fact]
-    public void ListItems_SeparatedByNewline()
+    public void ListItems_SeparatedBySingleNewlineWithBullets()
     {
-        var result = renderer.RenderMarkdownToTelegramHtml("- один\n- два");
+        var result = Render("- один\n- два");
 
-        result.ShouldContain("один");
-        result.ShouldContain("два");
-        Regex.IsMatch(result, "один\n+два").ShouldBeTrue();
+        result.ShouldBe("• один\n• два");
+    }
+
+    [Fact]
+    public void ParagraphAndList_SeparatedByEmptyLines()
+    {
+        var result = Render("абзац\n\n- один\n- два\n\nпосле");
+
+        result.ShouldBe("абзац\n\n• один\n• два\n\nпосле");
+    }
+
+    [Fact]
+    public void OrderedList_NumberedFromStart()
+    {
+        var result = Render("3. три\n4. четыре");
+
+        result.ShouldBe("3. три\n4. четыре");
+    }
+
+    [Fact]
+    public void LooseList_ItemsSeparatedByEmptyLine()
+    {
+        var result = Render("- один\n\n- два");
+
+        result.ShouldBe("• один\n\n• два");
+    }
+
+    [Fact]
+    public void CodeBlock_KeepsEmptyLines()
+    {
+        var result = Render("```\nа\n\n\n\nб\n```");
+
+        result.ShouldContain("а\n\n\n\nб");
+    }
+
+    [Fact]
+    public void TwoParagraphs_SeparatedByEmptyLine()
+    {
+        var result = Render("один\n\nдва");
+
+        result.ShouldBe("один\n\nдва");
+    }
+
+    [Fact]
+    public void HardLineBreak_BecomesSingleNewline()
+    {
+        var result = Render("один  \nдва");
+
+        result.ShouldBe("один\nдва");
     }
 }
