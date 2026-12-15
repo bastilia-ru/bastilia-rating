@@ -145,6 +145,7 @@ public class TelegramLongPollingServiceTests
         var services = new ServiceCollection();
         services.AddSingleton<IBastiliaMemberRepository>(new FakeMemberRepository(member, memberLookupExceptionForChat));
         services.AddSingleton<ITelegramServiceFactory>(fake.SenderFactory);
+        services.AddSingleton(TelegramTestFactory.CreateHtmlPreparer());
         services.AddTransient<WelcomeMessageBuilder>();
         services.AddSingleton(Options.Create(HostNames));
         services.AddSingleton<ILogger<TelegramUpdateHandler>>(NullLogger<TelegramUpdateHandler>.Instance);

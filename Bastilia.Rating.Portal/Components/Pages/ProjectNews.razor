@@ -55,7 +55,7 @@ else
         <Card>
             <Body>
                 <div class="text-muted small">@news.CreatedAt.ToLocalTime().ToString("g") — @news.AuthorName</div>
-                <div>@((MarkupString)newsHtmlRenderer.RenderMarkdownToTelegramHtml(news.Text))</div>
+                <div>@((MarkupString)newsHtmlRenderer.RenderMarkdownToTelegramHtml(news.Text).Contents)</div>
                 @if (news.SendStatus != NewsSendStatus.Sent && isAdmin)
                 {
                     @if (!string.IsNullOrWhiteSpace(news.TelegramError))

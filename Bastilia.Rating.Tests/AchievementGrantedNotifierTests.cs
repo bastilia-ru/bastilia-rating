@@ -20,7 +20,7 @@ public class AchievementGrantedNotifierTests : IDisposable
             RatingHost = "rating.bastilia.ru",
         }),
             factory,
-            new AchievementMessageBuilder(),
+            TelegramTestFactory.CreateAchievementMessageBuilder(),
             NullLogger<AchievementGrantedNotifier>.Instance);
 
     private void AssertAchievementSendRecorded(string result, string? reason = null, string? retryable = null)
