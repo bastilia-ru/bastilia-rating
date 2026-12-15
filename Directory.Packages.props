@@ -31,6 +31,9 @@
     <PackageVersion Include="Markdig" Version="1.6.0" />
     <PackageVersion Include="JoinRpg.Common.WebInfrastructure.Interfaces" Version="2026.9.884" />
     <PackageVersion Include="JoinRpg.Common.Telegram" Version="2026.9.884" />
-    <PackageVersion Include="Telegram.Bot" Version="22.10.5" />
+    <!-- Ровно та версия, против которой собран JoinRpg.Common.Telegram: Telegram.Bot ломает
+         бинарную совместимость в патч-версиях (22.10.5: GetMe возвращает BotFullInfo вместо User),
+         и пакет падает с MissingMethodException. Поднимать только вместе с JoinRpg.Common.Telegram. -->
+    <PackageVersion Include="Telegram.Bot" Version="22.10.2.1" />
   </ItemGroup>
 </Project>

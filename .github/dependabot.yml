@@ -4,6 +4,10 @@ updates:
     directory: "/"
     schedule:
       interval: "daily"
+    ignore:
+      # Версия Telegram.Bot должна совпадать с той, против которой собран JoinRpg.Common.Telegram
+      # (см. Directory.Packages.props) — поднимается вручную вместе с ним.
+      - dependency-name: "Telegram.Bot"
     groups:
       net:
         patterns:
