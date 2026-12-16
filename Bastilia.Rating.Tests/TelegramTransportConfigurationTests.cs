@@ -23,7 +23,7 @@ public class TelegramTransportConfigurationTests
         using var provider = services.BuildServiceProvider();
 
         // Та же проверка, что хост выполняет при запуске (ValidateOnStart).
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync();
 
         var options = provider.GetRequiredService<IOptions<TelegramBotOptions>>().Value;
         options.IsEnabled.ShouldBeFalse();
@@ -37,7 +37,7 @@ public class TelegramTransportConfigurationTests
     }
 
     [Fact]
-    public void ProdLikeSecrets_TransportEnabledWithProxy()
+    public async Task ProdLikeSecrets_TransportEnabledWithProxy()
     {
         var configuration = new ConfigurationBuilder()
             .AddConfiguration(LoadDefaultAppSettings())
@@ -56,7 +56,7 @@ public class TelegramTransportConfigurationTests
         services.AddJoinRpgTelegram(configuration);
         using var provider = services.BuildServiceProvider();
 
-        provider.GetRequiredService<IStartupValidator>().Validate();
+        await provider.GetRequiredService<IAsyncStartupValidator>().ValidateAsync();
 
         var options = provider.GetRequiredService<IOptions<TelegramBotOptions>>().Value;
         options.IsEnabled.ShouldBeTrue();

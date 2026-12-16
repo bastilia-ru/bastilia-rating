@@ -32,9 +32,9 @@ public static class TelegramMetrics
             new KeyValuePair<string, object?>("result", "success"));
 
     /// <param name="reason">
-    /// Категория ошибки из <see cref="TelegramErrorClassifier" />. Должна быть
+    /// Категория ошибки — имя <see cref="JoinRpg.Common.Telegram.TelegramErrorKind" />. Должна быть
     /// низкокардинальной: значение тега хранится в памяти Prometheus-экспортера
-    /// навсегда, поэтому сюда нельзя класть текст исключения.
+    /// навсегда, поэтому сюда нельзя класть текст ошибки (<c>TelegramError.Description</c>).
     /// </param>
     /// <param name="kind">Вид отправки: news, achievement или welcome.</param>
     /// <param name="retryable">true, если отправку стоит повторить.</param>

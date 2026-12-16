@@ -1,25 +1,20 @@
 using Bastilia.Rating.Domain;
 using JoinRpg.Common.PrimitiveTypes;
+using JoinRpg.Common.Telegram;
 using JoinRpg.Common.WebInfrastructure;
 using Microsoft.Extensions.Options;
 
 namespace Bastilia.Rating.Portal.Common.Telegram;
 
 internal class TelegramNewsSender(
-    IOptions<TelegramBotOptions> options,
+    IOptions<BastiliaTelegramOptions> options,
     IOptions<JoinRpgHostNamesOptions> hostNames,
-    ITelegramBotApi botApi,
+    ITelegramServiceFactory telegramServiceFactory,
     NewsMessageBuilder messageBuilder) : ITelegramNewsSender
 {
-    public async Task<NewsSendResult> Send(ProjectNews news, string projectName, string? projectSlug)
+    public async Task<NewsSendResult> Send(ProjectNews news, string projectName, string? projectSlug, CancellationToken cancellationToken = default)
     {
-        if (!options.Value.Enabled)
-        {
-            TelegramMetrics.SendSkipped("news", "Telegram не настроен");
-            return NewsSendResult.Skipped("Telegram не настроен");
-        }
-
-        if (options.Value.ChatId == 0)
+        if (options.Value.ChatId is not { } chatId)
         {
             TelegramMetrics.SendSkipped("news", "ChatId не настроен");
             return NewsSendResult.Skipped("ChatId не настроен");
@@ -27,17 +22,44 @@ internal class TelegramNewsSender(
 
         var message = messageBuilder.BuildMessage(news, projectName, projectSlug, hostNames.Value.RatingHost);
 
+        TelegramSendResult result;
         try
         {
-            await botApi.SendHtmlMessageAsync(new TelegramChatId(options.Value.ChatId), new TelegramHtmlString(message));
-            TelegramMetrics.SendSucceeded("news");
-            return NewsSendResult.Success;
+            result = await telegramServiceFactory.GetSender().SendAsync(
+                new TelegramOutgoingMessage(chatId, message, TelegramTextFormat.Html),
+                cancellationToken);
         }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            var (retryable, category, errorMessage) = TelegramErrorClassifier.Classify(exception);
-            TelegramMetrics.SendFailed("news", category, retryable);
-            return NewsSendResult.Failure(errorMessage, retryable);
+            // Например, некорректный адрес proxy: пакет бросает, а не возвращает Failed.
+            // Новость уже сохранена — фиксируем ошибку в её статусе, а не роняем страницу.
+            TelegramMetrics.SendFailed("news", "UnexpectedException", retryable: false);
+            return NewsSendResult.Failure(exception.Message, retryable: false);
         }
+
+        return result switch
+        {
+            TelegramSendSucceeded => Succeeded(),
+            TelegramSendDisabled => Disabled(),
+            TelegramSendFailed { Error: var error } => Failed(error),
+        };
+    }
+
+    private static NewsSendResult Succeeded()
+    {
+        TelegramMetrics.SendSucceeded("news");
+        return NewsSendResult.Success;
+    }
+
+    private static NewsSendResult Disabled()
+    {
+        TelegramMetrics.SendSkipped("news", "Telegram не настроен");
+        return NewsSendResult.Skipped("Telegram не настроен");
+    }
+
+    private static NewsSendResult Failed(TelegramError error)
+    {
+        TelegramMetrics.SendFailed("news", error.Kind.ToString(), error.IsRetryable);
+        return NewsSendResult.Failure(error.Description ?? error.Kind.ToString(), error.IsRetryable);
     }
 }

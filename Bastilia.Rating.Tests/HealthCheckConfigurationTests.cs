@@ -1,6 +1,7 @@
 using Bastilia.Rating.Database;
 using Bastilia.Rating.Portal.Common;
 using Bastilia.Rating.Portal.Common.Telegram;
+using JoinRpg.Common.Telegram;
 using JoinRpg.Common.WebInfrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -158,11 +159,16 @@ public class HealthCheckConfigurationTests
         public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
     }
 
+    /// <summary>
+    /// Опции бота (в т.ч. Proxy) привязывает JoinRpg.Common.Telegram — проверяем ту же
+    /// привязку, что делает AddJoinRpgTelegram в приложении.
+    /// </summary>
     private static TelegramBotOptions BindTelegramOptions(IConfiguration configuration)
     {
         var services = new ServiceCollection();
         services.AddSingleton(configuration);
-        services.AddOptions<TelegramBotOptions>().BindConfiguration("Telegram");
+        services.AddLogging();
+        services.AddJoinRpgTelegram(configuration);
         return services
             .BuildServiceProvider()
             .GetRequiredService<IOptions<TelegramBotOptions>>()
