@@ -1,5 +1,5 @@
 using Bastilia.Rating.Portal.Common.Telegram;
-using JoinRpg.Common.PrimitiveTypes;
+using JoinRpg.Common.Telegram;
 using JoinRpg.Common.WebInfrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -19,11 +19,15 @@ public class TelegramLongPollingServiceTests
         RatingHost = "rating.bastilia.ru",
     };
 
+    private static TelegramBotOptions EnabledBot => new() { BotId = new TelegramChatId(42), BotSecret = "s" };
+
+    private static BastiliaTelegramOptions LongPollingOptions => new() { Transport = TelegramTransport.LongPolling };
+
     [Fact]
     public async Task DisabledTelegram_DoesNotPoll()
     {
         var fake = new FakeTelegramBotApi();
-        var service = CreateService(new TelegramBotOptions { BotId = 0, Transport = TelegramTransport.LongPolling }, fake);
+        var service = CreateService(new TelegramBotOptions(), LongPollingOptions, fake);
 
         await RunService(service);
 
@@ -34,7 +38,7 @@ public class TelegramLongPollingServiceTests
     public async Task WebhookTransport_DoesNotPoll()
     {
         var fake = new FakeTelegramBotApi();
-        var service = CreateService(new TelegramBotOptions { BotId = 42, BotSecret = "s", Transport = TelegramTransport.Webhook }, fake);
+        var service = CreateService(EnabledBot, new BastiliaTelegramOptions { Transport = TelegramTransport.Webhook }, fake);
 
         await RunService(service);
 
@@ -45,7 +49,7 @@ public class TelegramLongPollingServiceTests
     public async Task LongPolling_ProcessesUpdates()
     {
         var fake = new FakeTelegramBotApi();
-        var service = CreateService(LongPollingOptions, fake);
+        var service = CreateService(EnabledBot, LongPollingOptions, fake);
         fake.EnqueueUpdates(CreateStartUpdate(updateId: 101, chatId: 555));
         fake.EnqueueCancellation();
 
@@ -59,7 +63,7 @@ public class TelegramLongPollingServiceTests
     public async Task DeleteWebhookThrows_StillStartsPolling()
     {
         var fake = new FakeTelegramBotApi { DeleteWebhookExceptionToThrow = new HttpRequestException("connection failed") };
-        var service = CreateService(LongPollingOptions, fake);
+        var service = CreateService(EnabledBot, LongPollingOptions, fake);
         fake.EnqueueUpdates(CreateStartUpdate(updateId: 7, chatId: 444));
         fake.EnqueueCancellation();
 
@@ -73,7 +77,7 @@ public class TelegramLongPollingServiceTests
     public async Task GetUpdatesThrows_RetriesAndContinues()
     {
         var fake = new FakeTelegramBotApi { ErrorRetryDelay = TimeSpan.FromMilliseconds(1) };
-        var service = CreateService(LongPollingOptions, fake);
+        var service = CreateService(EnabledBot, LongPollingOptions, fake);
         fake.EnqueueError(new HttpRequestException("connection failed"));
         fake.EnqueueUpdates(CreateStartUpdate(updateId: 9, chatId: 333));
         fake.EnqueueCancellation();
@@ -88,7 +92,7 @@ public class TelegramLongPollingServiceTests
     public async Task UpdateHandlingThrows_SkipsPoisonousUpdateAndAdvancesOffset()
     {
         var fake = new FakeTelegramBotApi();
-        var service = CreateService(LongPollingOptions, fake, memberLookupExceptionForChat: 111);
+        var service = CreateService(EnabledBot, LongPollingOptions, fake, memberLookupExceptionForChat: 111);
         fake.EnqueueUpdates(
             CreateStartUpdate(updateId: 1, chatId: 111),
             CreateStartUpdate(updateId: 2, chatId: 222));
@@ -100,7 +104,22 @@ public class TelegramLongPollingServiceTests
         fake.CapturedChatIds.ShouldBe([new TelegramChatId(222)]);
     }
 
-    private static TelegramBotOptions LongPollingOptions => new() { BotId = 42, BotSecret = "s", Transport = TelegramTransport.LongPolling };
+    [Fact]
+    public async Task SendFailed_ContinuesPolling()
+    {
+        var fake = new FakeTelegramBotApi();
+        fake.SenderFactory.Sender.Result = FakeTelegramSender.Failed(TelegramErrorKind.RecipientBlocked, "bot was blocked");
+        var service = CreateService(EnabledBot, LongPollingOptions, fake);
+        fake.EnqueueUpdates(
+            CreateStartUpdate(updateId: 1, chatId: 111),
+            CreateStartUpdate(updateId: 2, chatId: 222));
+        fake.EnqueueCancellation();
+
+        await RunService(service);
+
+        fake.RequestedOffsets.ShouldBe([0, 3]);
+        fake.CapturedChatIds.ShouldBe([new TelegramChatId(111), new TelegramChatId(222)]);
+    }
 
     private static async Task RunService(TelegramLongPollingService service)
     {
@@ -117,14 +136,16 @@ public class TelegramLongPollingServiceTests
     }
 
     private static TelegramLongPollingService CreateService(
-        TelegramBotOptions options,
+        TelegramBotOptions botOptions,
+        BastiliaTelegramOptions options,
         FakeTelegramBotApi fake,
         long? memberLookupExceptionForChat = null)
     {
         var member = memberLookupExceptionForChat is null ? null : CreateMember("leo");
         var services = new ServiceCollection();
         services.AddSingleton<IBastiliaMemberRepository>(new FakeMemberRepository(member, memberLookupExceptionForChat));
-        services.AddSingleton<ITelegramBotApi>(fake);
+        services.AddSingleton<ITelegramServiceFactory>(fake.SenderFactory);
+        services.AddSingleton(TelegramTestFactory.CreateHtmlPreparer());
         services.AddTransient<WelcomeMessageBuilder>();
         services.AddSingleton(Options.Create(HostNames));
         services.AddSingleton<ILogger<TelegramUpdateHandler>>(NullLogger<TelegramUpdateHandler>.Instance);
@@ -134,6 +155,7 @@ public class TelegramLongPollingServiceTests
         var serviceProvider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         return new TelegramLongPollingService(
             NullLogger<TelegramLongPollingService>.Instance,
+            Options.Create(botOptions),
             Options.Create(options),
             fake,
             serviceProvider.GetRequiredService<IServiceScopeFactory>())
@@ -155,10 +177,22 @@ public class TelegramLongPollingServiceTests
             ParticipateInRating: true, StatusHistory: [], HisProjects: [], Achievements: [],
             BirthDay: null, Telegram: null);
 
+    /// <summary>
+    /// Управляющий API (webhook/getUpdates) плюс фабрика отправки: вызовы обоих пишутся
+    /// в общий <see cref="Calls" />, чтобы проверять порядок.
+    /// </summary>
     private sealed class FakeTelegramBotApi : ITelegramBotApi
     {
         private readonly Queue<object> getUpdatesResponses = new();
 
+        public FakeTelegramBotApi()
+            => SenderFactory.Sender.OnSend = message =>
+            {
+                Calls.Add($"send:{message.ChatId.Value}");
+                CapturedChatIds.Add(message.ChatId);
+            };
+
+        public FakeTelegramServiceFactory SenderFactory { get; } = new();
         public List<string> Calls { get; } = [];
         public List<int> RequestedOffsets { get; } = [];
         public List<TelegramChatId> CapturedChatIds { get; } = [];
@@ -180,13 +214,6 @@ public class TelegramLongPollingServiceTests
             }
 
             return Task.FromResult((IReadOnlyList<Update>)response);
-        }
-
-        public Task SendHtmlMessageAsync(TelegramChatId chatId, TelegramHtmlString html, CancellationToken cancellationToken = default)
-        {
-            Calls.Add($"send:{chatId.Value}");
-            CapturedChatIds.Add(chatId);
-            return Task.CompletedTask;
         }
 
         public Task SetWebhookAsync(string url, string secret, CancellationToken cancellationToken = default) => throw new NotSupportedException();

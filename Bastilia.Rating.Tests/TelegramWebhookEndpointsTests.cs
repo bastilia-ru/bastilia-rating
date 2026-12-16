@@ -1,10 +1,9 @@
 using Bastilia.Rating.Portal.Common.Telegram;
-using JoinRpg.Common.PrimitiveTypes;
+using JoinRpg.Common.Telegram;
 using JoinRpg.Common.WebInfrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using Telegram.Bot.Exceptions;
 using Telegram.Bot.Types;
 
 namespace Bastilia.Rating.Tests;
@@ -24,26 +23,24 @@ public class TelegramWebhookEndpointsTests : IDisposable
         RatingHost = "rating.bastilia.ru",
     };
 
-    private static readonly TelegramBotOptions OptionsWithSecret = new()
+    private static readonly BastiliaTelegramOptions OptionsWithSecret = new()
     {
-        BotId = 42,
-        BotSecret = "secret",
-        ChatId = 100,
+        ChatId = new TelegramChatId(100),
         WebhookSecret = WebhookSecret,
     };
 
     [Fact]
     public async Task InvalidSecret_ReturnsUnauthorized_AndRecordsSkipped()
     {
-        var fake = new FakeTelegramBotApi();
+        var factory = new FakeTelegramServiceFactory();
         var httpContext = new DefaultHttpContext();
         httpContext.Request.Headers[SecretHeader] = "wrong-secret";
 
         var result = await TelegramWebhookEndpoints.HandleWebhookAsync(
-            CreateStartUpdate(123), CreateHandler(fake), Options.Create(OptionsWithSecret), httpContext, CancellationToken.None);
+            CreateStartUpdate(123), CreateHandler(factory), Options.Create(OptionsWithSecret), httpContext, CancellationToken.None);
 
         result.ShouldBeOfType<Microsoft.AspNetCore.Http.HttpResults.UnauthorizedHttpResult>();
-        fake.WasCalled.ShouldBeFalse();
+        factory.Sender.Messages.ShouldBeEmpty();
 
         collector.Measurements.ShouldContain(m => m.Instrument == "telegram.webhooks"
             && Equals(m.Tags.GetValueOrDefault("result"), "skipped")
@@ -53,14 +50,14 @@ public class TelegramWebhookEndpointsTests : IDisposable
     [Fact]
     public async Task ValidStartCommand_ReturnsOk_AndRecordsProcessed()
     {
-        var fake = new FakeTelegramBotApi();
+        var factory = new FakeTelegramServiceFactory();
         var httpContext = CreateAuthorizedHttpContext();
 
         var result = await TelegramWebhookEndpoints.HandleWebhookAsync(
-            CreateStartUpdate(123), CreateHandler(fake), Options.Create(OptionsWithSecret), httpContext, CancellationToken.None);
+            CreateStartUpdate(123), CreateHandler(factory), Options.Create(OptionsWithSecret), httpContext, CancellationToken.None);
 
         result.ShouldBeOfType<Microsoft.AspNetCore.Http.HttpResults.Ok>();
-        fake.WasCalled.ShouldBeTrue();
+        factory.Sender.Messages.ShouldHaveSingleItem().ChatId.ShouldBe(new TelegramChatId(123));
 
         collector.Measurements.ShouldContain(m => m.Instrument == "telegram.webhooks"
             && Equals(m.Tags.GetValueOrDefault("result"), "processed")
@@ -70,11 +67,12 @@ public class TelegramWebhookEndpointsTests : IDisposable
     [Fact]
     public async Task ValidSecret_SendFails_ReturnsOk_AndStillRecordsProcessed()
     {
-        var fake = new FakeTelegramBotApi { ExceptionToThrow = new ApiRequestException("bot was blocked", 403) };
+        var factory = new FakeTelegramServiceFactory();
+        factory.Sender.Result = FakeTelegramSender.Failed(TelegramErrorKind.RecipientBlocked, "bot was blocked");
         var httpContext = CreateAuthorizedHttpContext();
 
         var result = await TelegramWebhookEndpoints.HandleWebhookAsync(
-            CreateStartUpdate(123), CreateHandler(fake), Options.Create(OptionsWithSecret), httpContext, CancellationToken.None);
+            CreateStartUpdate(123), CreateHandler(factory), Options.Create(OptionsWithSecret), httpContext, CancellationToken.None);
 
         result.ShouldBeOfType<Microsoft.AspNetCore.Http.HttpResults.Ok>();
 
@@ -83,7 +81,21 @@ public class TelegramWebhookEndpointsTests : IDisposable
         collector.Measurements.ShouldContain(m => m.Instrument == "telegram.sends"
             && Equals(m.Tags.GetValueOrDefault("kind"), "welcome")
             && Equals(m.Tags.GetValueOrDefault("result"), "failure")
-            && Equals(m.Tags.GetValueOrDefault("reason"), "forbidden"));
+            && Equals(m.Tags.GetValueOrDefault("reason"), "RecipientBlocked"));
+    }
+
+    [Fact]
+    public async Task RequestAborted_CancellationPropagates()
+    {
+        var factory = new FakeTelegramServiceFactory();
+        var httpContext = CreateAuthorizedHttpContext();
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        await Should.ThrowAsync<OperationCanceledException>(() => TelegramWebhookEndpoints.HandleWebhookAsync(
+            CreateStartUpdate(123), CreateHandler(factory), Options.Create(OptionsWithSecret), httpContext, cts.Token));
+
+        factory.Sender.Messages.ShouldBeEmpty();
     }
 
     private static DefaultHttpContext CreateAuthorizedHttpContext()
@@ -102,29 +114,8 @@ public class TelegramWebhookEndpointsTests : IDisposable
         },
     };
 
-    private static TelegramUpdateHandler CreateHandler(FakeTelegramBotApi fake)
-        => new(new FakeMemberRepository(), fake, new WelcomeMessageBuilder(), Options.Create(HostNames), NullLogger<TelegramUpdateHandler>.Instance);
-
-    private sealed class FakeTelegramBotApi : ITelegramBotApi
-    {
-        public bool WasCalled { get; private set; }
-        public Exception? ExceptionToThrow { get; set; }
-
-        public Task SendHtmlMessageAsync(TelegramChatId chatId, TelegramHtmlString html, CancellationToken cancellationToken = default)
-        {
-            WasCalled = true;
-            if (ExceptionToThrow is not null)
-            {
-                throw ExceptionToThrow;
-            }
-
-            return Task.CompletedTask;
-        }
-
-        public Task<IReadOnlyList<Update>> GetUpdatesAsync(int offset, TimeSpan timeout, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task SetWebhookAsync(string url, string secret, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task DeleteWebhookAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
-    }
+    private static TelegramUpdateHandler CreateHandler(FakeTelegramServiceFactory factory)
+        => new(new FakeMemberRepository(), factory, TelegramTestFactory.CreateWelcomeMessageBuilder(), Options.Create(HostNames), NullLogger<TelegramUpdateHandler>.Instance);
 
     public void Dispose() => collector.Dispose();
 }

@@ -1,9 +1,7 @@
 using Bastilia.Rating.Portal.Common.Telegram;
-using JoinRpg.Common.PrimitiveTypes;
+using JoinRpg.Common.Telegram;
 using JoinRpg.Common.WebInfrastructure;
 using Microsoft.Extensions.Options;
-using Telegram.Bot.Exceptions;
-using Telegram.Bot.Types;
 
 namespace Bastilia.Rating.Tests;
 
@@ -11,36 +9,7 @@ public class TelegramNewsSenderTests : IDisposable
 {
     private readonly MeterListenerCollector collector = new(TelegramMetrics.MeterName);
 
-    private sealed class FakeTelegramBotApi : ITelegramBotApi
-    {
-        public bool WasCalled { get; private set; }
-        public TelegramChatId? CapturedChatId { get; private set; }
-        public TelegramHtmlString? CapturedHtml { get; private set; }
-        public Exception? ExceptionToThrow { get; set; }
-
-        public Task SendHtmlMessageAsync(TelegramChatId chatId, TelegramHtmlString html, CancellationToken cancellationToken = default)
-        {
-            WasCalled = true;
-            CapturedChatId = chatId;
-            CapturedHtml = html;
-            if (ExceptionToThrow is not null)
-            {
-                throw ExceptionToThrow;
-            }
-
-            return Task.CompletedTask;
-        }
-
-        public Task<IReadOnlyList<Update>> GetUpdatesAsync(int offset, TimeSpan timeout, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task SetWebhookAsync(string url, string secret, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public Task DeleteWebhookAsync(CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-    }
-
-    private static TelegramNewsSender CreateSender(TelegramBotOptions telegramOptions, FakeTelegramBotApi fake) =>
+    private static TelegramNewsSender CreateSender(BastiliaTelegramOptions telegramOptions, ITelegramServiceFactory factory) =>
         new(Options.Create(telegramOptions),
             Options.Create(new JoinRpgHostNamesOptions
             {
@@ -49,7 +18,7 @@ public class TelegramNewsSenderTests : IDisposable
                 KogdaIgraHost = "kogda-igra.ru",
                 RatingHost = "rating.bastilia.ru",
             }),
-            fake,
+            factory,
             TelegramTestFactory.CreateMessageBuilder());
 
     private void AssertNewsSendRecorded(string result, string? reason = null, string? retryable = null)
@@ -62,46 +31,46 @@ public class TelegramNewsSenderTests : IDisposable
     private static ProjectNews CreateNews() =>
         new(1, new BastiliaProjectId(2), new UserIdentification(3), "Имя Автора", DateTimeOffset.UtcNow, "**текст**", NewsSendStatus.NotSent, null);
 
-    private static TelegramBotOptions EnabledOptions(long chatId = 100) =>
-        new() { BotId = 42, BotSecret = "secret", ChatId = chatId };
+    private static BastiliaTelegramOptions ChatOptions() => new() { ChatId = new TelegramChatId(100) };
 
     [Fact]
-    public async Task TelegramDisabled_ReturnsSkipped_WithoutCallingApi()
+    public async Task TelegramDisabled_ReturnsSkipped()
     {
-        var fake = new FakeTelegramBotApi();
-        var sender = CreateSender(new TelegramBotOptions { BotId = 0 }, fake);
+        var factory = new FakeTelegramServiceFactory();
+        factory.Sender.Result = new TelegramSendDisabled();
+        var sender = CreateSender(ChatOptions(), factory);
 
         var result = await sender.Send(CreateNews(), "Мой проект", "my-project");
 
         result.Outcome.ShouldBe(NewsSendOutcome.Skipped);
         result.Sent.ShouldBeFalse();
         result.ErrorMessage.ShouldBe("Telegram не настроен");
-        fake.WasCalled.ShouldBeFalse();
 
         AssertNewsSendRecorded("skipped", reason: "Telegram не настроен");
     }
 
     [Fact]
-    public async Task ChatIdZero_ReturnsSkipped()
+    public async Task ChatIdNotConfigured_ReturnsSkipped_WithoutSending()
     {
-        var fake = new FakeTelegramBotApi();
-        var sender = CreateSender(EnabledOptions(chatId: 0), fake);
+        var factory = new FakeTelegramServiceFactory();
+        var sender = CreateSender(new BastiliaTelegramOptions(), factory);
 
         var result = await sender.Send(CreateNews(), "Мой проект", "my-project");
 
         result.Outcome.ShouldBe(NewsSendOutcome.Skipped);
         result.Sent.ShouldBeFalse();
         result.ErrorMessage.ShouldBe("ChatId не настроен");
-        fake.WasCalled.ShouldBeFalse();
+        factory.Sender.Messages.ShouldBeEmpty();
 
         AssertNewsSendRecorded("skipped", reason: "ChatId не настроен");
     }
 
     [Fact]
-    public async Task ApiThrows403_ReturnsFailedNotRetryable()
+    public async Task SendFailedNotRetryable_ReturnsFailedNotRetryable()
     {
-        var fake = new FakeTelegramBotApi { ExceptionToThrow = new ApiRequestException("bot was kicked", 403) };
-        var sender = CreateSender(EnabledOptions(), fake);
+        var factory = new FakeTelegramServiceFactory();
+        factory.Sender.Result = FakeTelegramSender.Failed(TelegramErrorKind.Forbidden, "bot was kicked");
+        var sender = CreateSender(ChatOptions(), factory);
 
         var result = await sender.Send(CreateNews(), "Мой проект", "my-project");
 
@@ -110,14 +79,30 @@ public class TelegramNewsSenderTests : IDisposable
         result.Retryable.ShouldBeFalse();
         result.ErrorMessage.ShouldBe("bot was kicked");
 
-        AssertNewsSendRecorded("failure", reason: "forbidden", retryable: false.ToString());
+        AssertNewsSendRecorded("failure", reason: "Forbidden", retryable: false.ToString());
     }
 
     [Fact]
-    public async Task ApiThrows500_ReturnsFailedRetryable()
+    public async Task UnexpectedException_ReturnsFailedNotRetryable()
     {
-        var fake = new FakeTelegramBotApi { ExceptionToThrow = new ApiRequestException("internal error", 500) };
-        var sender = CreateSender(EnabledOptions(), fake);
+        // Например, некорректный адрес proxy: фабрика бросает при получении sender'а.
+        var sender = CreateSender(ChatOptions(), new ThrowingTelegramServiceFactory(new UriFormatException("bad proxy")));
+
+        var result = await sender.Send(CreateNews(), "Мой проект", "my-project");
+
+        result.Outcome.ShouldBe(NewsSendOutcome.Failed);
+        result.Retryable.ShouldBeFalse();
+        result.ErrorMessage.ShouldBe("bad proxy");
+
+        AssertNewsSendRecorded("failure", reason: "UnexpectedException", retryable: false.ToString());
+    }
+
+    [Fact]
+    public async Task SendFailedRetryable_ReturnsFailedRetryable()
+    {
+        var factory = new FakeTelegramServiceFactory();
+        factory.Sender.Result = FakeTelegramSender.Failed(TelegramErrorKind.TemporaryUnavailable, "internal error");
+        var sender = CreateSender(ChatOptions(), factory);
 
         var result = await sender.Send(CreateNews(), "Мой проект", "my-project");
 
@@ -126,14 +111,14 @@ public class TelegramNewsSenderTests : IDisposable
         result.Retryable.ShouldBeTrue();
         result.ErrorMessage.ShouldBe("internal error");
 
-        AssertNewsSendRecorded("failure", reason: "api_error", retryable: true.ToString());
+        AssertNewsSendRecorded("failure", reason: "TemporaryUnavailable", retryable: true.ToString());
     }
 
     [Fact]
-    public async Task ApiSends_ReturnsSuccess()
+    public async Task SendSucceeded_ReturnsSuccess_HtmlToConfiguredChat()
     {
-        var fake = new FakeTelegramBotApi();
-        var sender = CreateSender(EnabledOptions(chatId: 100), fake);
+        var factory = new FakeTelegramServiceFactory();
+        var sender = CreateSender(ChatOptions(), factory);
 
         var result = await sender.Send(CreateNews(), "Мой проект", "my-project");
 
@@ -141,16 +126,32 @@ public class TelegramNewsSenderTests : IDisposable
         result.Sent.ShouldBeTrue();
         result.Retryable.ShouldBeFalse();
         result.ErrorMessage.ShouldBeNull();
-        fake.WasCalled.ShouldBeTrue();
-        fake.CapturedChatId.ShouldBe(new TelegramChatId(100));
-        fake.CapturedHtml.ShouldNotBeNull();
-        fake.CapturedHtml.Contents.ShouldContain("<b>");
+        factory.RequestedBotKeys.ShouldHaveSingleItem().ShouldBeNull();
+        var message = factory.Sender.Messages.ShouldHaveSingleItem();
+        message.ChatId.ShouldBe(new TelegramChatId(100));
+        message.Format.ShouldBe(TelegramTextFormat.Html);
+        message.DisableLinkPreview.ShouldBeTrue();
+        message.Text.ShouldContain("<b>");
 
         AssertNewsSendRecorded("success");
         collector.Measurements.ShouldNotContain(m => m.Instrument == "telegram.sends"
             && Equals(m.Tags.GetValueOrDefault("kind"), "news")
             && Equals(m.Tags.GetValueOrDefault("result"), "success")
             && (m.Tags.ContainsKey("reason") || m.Tags.ContainsKey("retryable")));
+    }
+
+    [Fact]
+    public async Task Cancellation_Propagates()
+    {
+        var factory = new FakeTelegramServiceFactory();
+        var sender = CreateSender(ChatOptions(), factory);
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        await Should.ThrowAsync<OperationCanceledException>(
+            () => sender.Send(CreateNews(), "Мой проект", "my-project", cts.Token));
+
+        factory.Sender.Messages.ShouldBeEmpty();
     }
 
     public void Dispose() => collector.Dispose();

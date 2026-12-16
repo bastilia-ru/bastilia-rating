@@ -1,6 +1,6 @@
 ﻿Здравствуйте, <b>Имя &amp; Фамилия</b>!
 
-🎖 Вам выдана ачивка «<b>Спасатель &lt;Моржов&gt;</b>»
+&#127894; Вам выдана ачивка &#171;<b>Спасатель &lt;Моржов&gt;</b>&#187;
 проект Проект &#171;Рассвет&#187;
 
-<a href="https://rating.bastilia.ru/project/rassvet">Подробности на сайте рейтинга</a>
+<a href="https://rating.bastilia.ru/project/rassvet" target="_blank" rel="nofollow">Подробности на сайте рейтинга</a>
