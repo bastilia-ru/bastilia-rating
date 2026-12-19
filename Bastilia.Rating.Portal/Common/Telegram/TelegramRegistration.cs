@@ -8,7 +8,9 @@ public static class TelegramRegistration
 {
     public static IServiceCollection AddTelegramNewsSender(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddOptions<TelegramBotOptions>().BindConfiguration("Telegram");
+        // Наши настройки (ChatId, WebhookSecret, Transport); бот (BotId, BotSecret, Enabled, Proxy)
+        // из той же секции привязывает AddJoinRpgTelegram ниже.
+        services.AddOptions<BastiliaTelegramOptions>().BindConfiguration("Telegram");
         // Логируем эффективную конфигурацию (прокси!, токен/пароль маскируем) —
         // иначе «приложение не видит прокси» неотличимо от «прокси не отвечает».
         services.AddSingleton<IPostConfigureOptions<TelegramBotOptions>, TelegramOptionsLogger>();

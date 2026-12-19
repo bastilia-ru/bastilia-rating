@@ -1,33 +1,49 @@
+using JoinRpg.Common.Telegram;
 using Microsoft.Extensions.Options;
 
 namespace Bastilia.Rating.Portal.Common.Telegram;
 
 /// <summary>
-/// Логирует эффективную конфигурацию Telegram при первом обращении к опциям:
+/// Логирует эффективную конфигурацию Telegram при первом обращении к опциям бота:
 /// видно, что реально увидело приложение, а не что лежит в секрете кластера.
+/// Секция <c>Telegram</c> читается двумя классами опций — ботом (<see cref="TelegramBotOptions" />
+/// пакета JoinRpg.Common.Telegram) и нашими (<see cref="BastiliaTelegramOptions" />); подписываемся
+/// на опции бота (их читают на старте long polling/webhook и health check) и дочитываем наши,
+/// чтобы вся конфигурация была в одной строке.
 /// Секреты (BotSecret, пароль прокси) не логируются — только их наличие.
-/// Никогда не бросает исключений: кривой адрес прокси — это диагноз в логе,
+/// Никогда не бросает исключений из-за proxy: кривой адрес — это диагноз в логе,
 /// а не повод ронять хост на старте.
 /// </summary>
-internal class TelegramOptionsLogger(ILogger<TelegramOptionsLogger> logger) : IPostConfigureOptions<TelegramBotOptions>
+internal class TelegramOptionsLogger(
+    ILogger<TelegramOptionsLogger> logger,
+    IOptions<BastiliaTelegramOptions> bastiliaOptions) : IPostConfigureOptions<TelegramBotOptions>
 {
     private static readonly string[] KnownProxySchemes = ["http", "https", "socks4", "socks4a", "socks5", "socks5h"];
 
+    private int logged;
+
     public void PostConfigure(string? name, TelegramBotOptions options)
     {
-        // Безымянные опции кешируются на весь lifetime, так что лог будет один.
         // Именованные (если вдруг появятся) пропускаем, чтобы не плодить строки.
         if (!string.IsNullOrEmpty(name))
         {
             return;
         }
 
+        // Безымянные опции кешируются раздельно в IOptions и IOptionsMonitor (его читает
+        // ValidateOnStart), так что PostConfigure вызывается не один раз — логируем только первый.
+        if (Interlocked.Exchange(ref logged, 1) == 1)
+        {
+            return;
+        }
+
+        var ours = bastiliaOptions.Value;
         logger.LogInformation(
             "Telegram сконфигурирован: enabled={Enabled}, botId={BotId}, chatId={ChatId}, transport={Transport}, proxy={Proxy}",
-            options.Enabled,
-            options.BotId,
-            options.ChatId,
-            options.Transport,
+            options.IsEnabled,
+            options.BotId?.Value,
+            ours.ChatId?.Value,
+            ours.Transport,
             FormatProxy(options.Proxy));
     }
 

@@ -1,4 +1,5 @@
 using Bastilia.Rating.Portal.Common.Telegram;
+using JoinRpg.Common.Telegram;
 
 namespace Bastilia.Rating.Tests;
 

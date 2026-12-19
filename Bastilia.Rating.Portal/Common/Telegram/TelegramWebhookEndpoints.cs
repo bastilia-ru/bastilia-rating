@@ -16,7 +16,7 @@ public static class TelegramWebhookEndpoints
     internal static async Task<IResult> HandleWebhookAsync(
         Update update,
         TelegramUpdateHandler updateHandler,
-        IOptions<TelegramBotOptions> options,
+        IOptions<BastiliaTelegramOptions> options,
         HttpContext httpContext,
         CancellationToken cancellationToken)
     {

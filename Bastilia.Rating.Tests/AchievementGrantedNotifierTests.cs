@@ -1,9 +1,8 @@
 using Bastilia.Rating.Portal.Common.Telegram;
+using JoinRpg.Common.Telegram;
 using JoinRpg.Common.WebInfrastructure;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using Telegram.Bot.Exceptions;
-using Telegram.Bot.Types;
 using AchievementTemplate = Bastilia.Rating.Domain.AchievementTemplate;
 
 namespace Bastilia.Rating.Tests;
@@ -12,45 +11,15 @@ public class AchievementGrantedNotifierTests : IDisposable
 {
     private readonly MeterListenerCollector collector = new(TelegramMetrics.MeterName);
 
-    private sealed class FakeTelegramBotApi : ITelegramBotApi
-    {
-        public bool WasCalled { get; private set; }
-        public TelegramChatId? CapturedChatId { get; private set; }
-        public TelegramHtmlString? CapturedHtml { get; private set; }
-        public Exception? ExceptionToThrow { get; set; }
-
-        public Task SendHtmlMessageAsync(TelegramChatId chatId, TelegramHtmlString html, CancellationToken cancellationToken = default)
+    private static AchievementGrantedNotifier CreateNotifier(ITelegramServiceFactory factory) =>
+        new(Options.Create(new JoinRpgHostNamesOptions
         {
-            WasCalled = true;
-            CapturedChatId = chatId;
-            CapturedHtml = html;
-            if (ExceptionToThrow is not null)
-            {
-                throw ExceptionToThrow;
-            }
-
-            return Task.CompletedTask;
-        }
-
-        public Task SetWebhookAsync(string url, string secret, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public Task DeleteWebhookAsync(CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public Task<IReadOnlyList<Update>> GetUpdatesAsync(int offset, TimeSpan timeout, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-    }
-
-    private static AchievementGrantedNotifier CreateNotifier(TelegramBotOptions telegramOptions, FakeTelegramBotApi fake) =>
-        new(Options.Create(telegramOptions),
-            Options.Create(new JoinRpgHostNamesOptions
-            {
-                MainHost = "joinrpg.ru",
-                IdHost = "id.joinrpg.ru",
-                KogdaIgraHost = "kogda-igra.ru",
-                RatingHost = "rating.bastilia.ru",
-            }),
-            fake,
+            MainHost = "joinrpg.ru",
+            IdHost = "id.joinrpg.ru",
+            KogdaIgraHost = "kogda-igra.ru",
+            RatingHost = "rating.bastilia.ru",
+        }),
+            factory,
             new AchievementMessageBuilder(),
             NullLogger<AchievementGrantedNotifier>.Instance);
 
@@ -66,21 +35,20 @@ public class AchievementGrantedNotifierTests : IDisposable
             ParticipateInRating: true, StatusHistory: [], HisProjects: [],
             Achievements: [], BirthDay: null, Telegram: telegram);
 
+    private static BastiliaMember LinkedMember() => CreateMember(TelegramSocialLink.FromOptional(123456789L, "leo"));
+
     private static readonly AchievementTemplate Template =
         new(Project: null, Name: "Ачивка", Description: "", DefaultUri: false,
             RatingValue: 5, YearlyAchievement: false, TemplateId: new TemplateId(7));
 
-    private static TelegramBotOptions EnabledOptions() => new() { BotId = 42, BotSecret = "secret", ChatId = 100 };
-
     [Fact]
-    public async Task TelegramDisabled_DoesNotSend()
+    public async Task TelegramDisabled_RecordsSkipped()
     {
-        var fake = new FakeTelegramBotApi();
-        var notifier = CreateNotifier(new TelegramBotOptions { BotId = 0 }, fake);
+        var factory = new FakeTelegramServiceFactory();
+        factory.Sender.Result = new TelegramSendDisabled();
+        var notifier = CreateNotifier(factory);
 
-        await notifier.NotifyAchievementGrantedAsync(CreateMember(TelegramSocialLink.FromOptional(123456789L, "leo")), Template, "Мой проект", "my-project");
-
-        fake.WasCalled.ShouldBeFalse();
+        await notifier.NotifyAchievementGrantedAsync(LinkedMember(), Template, "Мой проект", "my-project");
 
         AssertAchievementSendRecorded("skipped", reason: "Telegram не настроен");
     }
@@ -88,28 +56,30 @@ public class AchievementGrantedNotifierTests : IDisposable
     [Fact]
     public async Task MemberWithoutTelegram_DoesNotSend()
     {
-        var fake = new FakeTelegramBotApi();
-        var notifier = CreateNotifier(EnabledOptions(), fake);
+        var factory = new FakeTelegramServiceFactory();
+        var notifier = CreateNotifier(factory);
 
         await notifier.NotifyAchievementGrantedAsync(CreateMember(null), Template, "Мой проект", "my-project");
 
-        fake.WasCalled.ShouldBeFalse();
+        factory.Sender.Messages.ShouldBeEmpty();
 
         AssertAchievementSendRecorded("skipped", reason: "нет привязки Telegram");
     }
 
     [Fact]
-    public async Task VerifiedMember_SendsToChatId()
+    public async Task VerifiedMember_SendsHtmlToChatId()
     {
-        var fake = new FakeTelegramBotApi();
-        var notifier = CreateNotifier(EnabledOptions(), fake);
+        var factory = new FakeTelegramServiceFactory();
+        var notifier = CreateNotifier(factory);
 
-        await notifier.NotifyAchievementGrantedAsync(CreateMember(TelegramSocialLink.FromOptional(123456789L, "leo")), Template, "Мой проект", "my-project");
+        await notifier.NotifyAchievementGrantedAsync(LinkedMember(), Template, "Мой проект", "my-project");
 
-        fake.WasCalled.ShouldBeTrue();
-        fake.CapturedChatId.ShouldBe(new TelegramChatId(123456789));
-        fake.CapturedHtml.ShouldNotBeNull();
-        fake.CapturedHtml.Contents.ShouldContain("Ачивка");
+        factory.RequestedBotKeys.ShouldHaveSingleItem().ShouldBeNull();
+        var message = factory.Sender.Messages.ShouldHaveSingleItem();
+        message.ChatId.ShouldBe(new TelegramChatId(123456789));
+        message.Format.ShouldBe(TelegramTextFormat.Html);
+        message.DisableLinkPreview.ShouldBeTrue();
+        message.Text.ShouldContain("Ачивка");
 
         AssertAchievementSendRecorded("success");
         collector.Measurements.ShouldNotContain(m => m.Instrument == "telegram.sends"
@@ -118,17 +88,46 @@ public class AchievementGrantedNotifierTests : IDisposable
             && (m.Tags.ContainsKey("reason") || m.Tags.ContainsKey("retryable")));
     }
 
-    [Fact]
-    public async Task ApiThrows403_NotifierDoesNotThrow()
+    [Theory]
+    [InlineData(TelegramErrorKind.RecipientBlocked, false)]
+    [InlineData(TelegramErrorKind.RateLimited, true)]
+    public async Task SendFailed_NotifierDoesNotThrow_RecordsFailure(TelegramErrorKind kind, bool retryable)
     {
-        var fake = new FakeTelegramBotApi { ExceptionToThrow = new ApiRequestException("bot was blocked", 403) };
-        var notifier = CreateNotifier(EnabledOptions(), fake);
+        var factory = new FakeTelegramServiceFactory();
+        factory.Sender.Result = FakeTelegramSender.Failed(kind, "bot was blocked");
+        var notifier = CreateNotifier(factory);
 
-        await notifier.NotifyAchievementGrantedAsync(CreateMember(TelegramSocialLink.FromOptional(123456789L, "leo")), Template, "Мой проект", "my-project");
+        await notifier.NotifyAchievementGrantedAsync(LinkedMember(), Template, "Мой проект", "my-project");
 
-        fake.WasCalled.ShouldBeTrue();
+        factory.Sender.Messages.ShouldHaveSingleItem();
 
-        AssertAchievementSendRecorded("failure", reason: "forbidden", retryable: false.ToString());
+        AssertAchievementSendRecorded("failure", reason: kind.ToString(), retryable: retryable.ToString());
+    }
+
+    [Fact]
+    public async Task UnexpectedException_NotifierDoesNotThrow_RecordsFailure()
+    {
+        // Например, некорректный адрес proxy: фабрика бросает при получении sender'а.
+        // Уведомление не должно прерывать выдачу ачивок остальным участникам.
+        var notifier = CreateNotifier(new ThrowingTelegramServiceFactory(new UriFormatException("bad proxy")));
+
+        await notifier.NotifyAchievementGrantedAsync(LinkedMember(), Template, "Мой проект", "my-project");
+
+        AssertAchievementSendRecorded("failure", reason: "UnexpectedException", retryable: false.ToString());
+    }
+
+    [Fact]
+    public async Task Cancellation_Propagates()
+    {
+        var factory = new FakeTelegramServiceFactory();
+        var notifier = CreateNotifier(factory);
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+
+        await Should.ThrowAsync<OperationCanceledException>(
+            () => notifier.NotifyAchievementGrantedAsync(LinkedMember(), Template, "Мой проект", "my-project", cts.Token));
+
+        factory.Sender.Messages.ShouldBeEmpty();
     }
 
     [Fact]
