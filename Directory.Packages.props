@@ -28,7 +28,7 @@
     <PackageVersion Include="JoinRpg.Common.KogdaIgraClient" Version="2026.9.919" />
     <PackageVersion Include="JoinRpg.Common.PrimitiveTypes.SourceGenerator" Version="2026.9.919" />
     <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.10.1" />
-    <PackageVersion Include="Markdig" Version="1.6.0" />
+    <PackageVersion Include="Markdig" Version="1.8.0" />
     <PackageVersion Include="JoinRpg.Common.WebInfrastructure.Interfaces" Version="2026.9.919" />
     <PackageVersion Include="JoinRpg.Common.Telegram" Version="2026.9.919" />
     <!-- Ровно та версия, которую требует JoinRpg.Common.Telegram ([x] в его nuspec): Telegram.Bot ломает
