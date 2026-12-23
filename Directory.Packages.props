@@ -4,33 +4,36 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageVersionOverrideEnabled>false</CentralPackageVersionOverrideEnabled>
   </PropertyGroup>
+  <!-- Пакеты, которые всегда должны быть одной версии. Dependabot обновляет значение свойства,
+       поэтому состав каждого свойства должен совпадать с составом группы в .github/dependabot.yml. -->
+  <PropertyGroup>
+    <DotNetPackagesVersion>11.0.1</DotNetPackagesVersion>
+    <JoinRpgCommonPackagesVersion>2026.9.919</JoinRpgCommonPackagesVersion>
+  </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Ical.Net" Version="5.2.4" />
-    <PackageVersion Include="JoinRpg.Common.WebInfrastructure" Version="2026.9.919" />
-    <PackageVersion Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="11.0.1" />
-    <PackageVersion Include="JoinRpg.Common.EntityFrameworkCore" Version="2026.9.919" />
-    <PackageVersion Include="JoinRpg.Common.PrimitiveTypes" Version="2026.9.919" />
-    <PackageVersion Include="JoinRpg.Common.WebComponents" Version="2026.9.919" />
+    <PackageVersion Include="JoinRpg.Common.WebInfrastructure" Version="$(JoinRpgCommonPackagesVersion)" />
+    <PackageVersion Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="$(DotNetPackagesVersion)" />
+    <PackageVersion Include="JoinRpg.Common.EntityFrameworkCore" Version="$(JoinRpgCommonPackagesVersion)" />
+    <PackageVersion Include="JoinRpg.Common.PrimitiveTypes" Version="$(JoinRpgCommonPackagesVersion)" />
+    <PackageVersion Include="JoinRpg.Common.WebComponents" Version="$(JoinRpgCommonPackagesVersion)" />
     <PackageVersion Include="LinqKit.Microsoft.EntityFrameworkCore" Version="11.0.2" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.QuickGrid" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Hosting.Abstractions" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.QuickGrid" Version="$(DotNetPackagesVersion)" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="11.0.1" />
-    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="$(DotNetPackagesVersion)" />
+    <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="$(DotNetPackagesVersion)" />
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="Verify.Xunit" Version="31.12.5" />
-    <PackageVersion Include="JoinRpg.Common.KogdaIgraClient" Version="2026.9.919" />
-    <PackageVersion Include="JoinRpg.Common.PrimitiveTypes.SourceGenerator" Version="2026.9.919" />
+    <PackageVersion Include="JoinRpg.Common.KogdaIgraClient" Version="$(JoinRpgCommonPackagesVersion)" />
+    <PackageVersion Include="JoinRpg.Common.PrimitiveTypes.SourceGenerator" Version="$(JoinRpgCommonPackagesVersion)" />
     <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.10.1" />
     <PackageVersion Include="Markdig" Version="1.8.0" />
-    <PackageVersion Include="JoinRpg.Common.WebInfrastructure.Interfaces" Version="2026.9.919" />
-    <PackageVersion Include="JoinRpg.Common.Telegram" Version="2026.9.919" />
+    <PackageVersion Include="JoinRpg.Common.WebInfrastructure.Interfaces" Version="$(JoinRpgCommonPackagesVersion)" />
+    <PackageVersion Include="JoinRpg.Common.Telegram" Version="$(JoinRpgCommonPackagesVersion)" />
     <!-- Ровно та версия, которую требует JoinRpg.Common.Telegram ([x] в его nuspec): Telegram.Bot ломает
          бинарную совместимость в патч-версиях. Поднимать только вместе с JoinRpg.Common.Telegram. -->
     <PackageVersion Include="Telegram.Bot" Version="22.10.5.2" />
