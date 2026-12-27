@@ -1,9 +1,11 @@
 @page "/projects/create"
+@using System.ComponentModel.DataAnnotations
 @using JoinRpg.Common.PrimitiveTypes
 @using JoinRpg.Common.KogdaIgraClient
 @using Microsoft.AspNetCore.Components.Authorization
+@rendermode InteractiveServer
 @inject IProjectService ProjectService
-@inject UserLoaderHelper userLoaderHelper
+@inject UserLinkFormLoader UserLinkFormLoader
 @inject NavigationManager NavigationManager
 @inject IKogdaIgraApiClient KogdaIgraApiClient
 
@@ -13,96 +15,55 @@
 
 <AuthorizeView Roles="president" Context="authContext">
     <Authorized>
-        @if (Model is null)
+        @if (editContext is null)
         {
             <JoinLoadingMessage />
             return;
         }
-        <EditForm FormName="CreateProjectForm" Model="Model" OnValidSubmit="Submit">
-            <div>
-                <label>
-                    Название проекта:
-                    <InputText @bind-Value="Model!.ProjectName" class="form-control" />
-                </label>
-            </div>
-            <div>
-                <label>
-                    Тип проекта:
-                    <InputSelect @bind-Value="Model!.ProjectType" class="form-select">
-                        <option value="@ProjectType.MasteringGame">Мастерение игры</option>
-                        <option value="@ProjectType.NearRpgProject">Ролевой проект</option>
-                        <option value="@ProjectType.TeamPlaying">Командный выезд</option>
-                        <option value="@ProjectType.InternalProject">Внутрибастильский проект</option>
-                        <option value="@ProjectType.ActivityOnConvent">Мероприятие на конвенте</option>
-                    </InputSelect>
-                </label>
-            </div>
-            <div>
-                <label>
-                    Тип бренда:
-                    <InputSelect @bind-Value="Model!.BrandType" class="form-select">
-                        <option value="@BrandType.Bastilia">Бастилия и друзья</option>
-                        <option value="@BrandType.PubliclySupported">Поддерживаем проект</option>
-                        <option value="@BrandType.PrivatelySupported">Поддерживается частным образом</option>
-                        <option value="@BrandType.JustTracked">Просто отслеживаем</option>
-                    </InputSelect>
-                </label>
-            </div>
-            <div>
-                <label>
-                    <InputCheckbox @bind-Value="Model!.OngoingProject" />
-                    Постоянный (бессрочный) проект
-                </label>
-            </div>
-            <div>
-                <label>
-                    ID проекта на JoinRPG (необязательно):
-                    <InputNumber @bind-Value="Model!.JoinrpgProjectId" class="form-control" />
-                </label>
-            </div>
-            <div>
-                <label>
-                    ID проекта в КогдаИгра (необязательно):
-                    <InputNumber @bind-Value="Model!.KogdaIgraProjectId" class="form-control" />
-                </label>
-            </div>
-            <div>
-                <label>
-                    Ссылка на проект:
-                    <InputText @bind-Value="Model!.ProjectUri" class="form-control" />
-                </label>
-            </div>
-            <div>
-                <MultiUserInput Label="Координаторы проекта:" @bind-Value="Model!.Coordinators" />
-            </div>
-            <div>
-                <label>
-                    Дата начала:
-                    <InputDate @bind-Value="Model!.StartDate" class="form-control" />
-                </label>
-            </div>
-            <div>
-                <label>
-                    Плановая дата окончания:
-                    <InputDate @bind-Value="Model!.EndDate" class="form-control" />
-                </label>
-            </div>
-            <div>
-                <label>
-                    <InputCheckbox @bind-Value="Model!.AlreadyCompleted" />
-                    Проект уже завершён (даты выше — фактические)
-                </label>
-            </div>
-            <div>
-                <label>
-                    Описание проекта:
-                    <InputTextArea @bind-Value="Model!.ProjectDescription" class="form-control" />
-                </label>
-            </div>
-            <div>
+        <JoinEditForm FormName="CreateProjectForm" EditContext="editContext" OnValidSubmit="Submit">
+            <DataAnnotationsValidator />
+            <JoinFormRowFor For="() => Model!.ProjectName">
+                <JoinTextInput @bind-Value="Model!.ProjectName" />
+            </JoinFormRowFor>
+            <JoinFormRowFor For="() => Model!.ProjectType">
+                <JoinEnumSelector @bind-Value="Model!.ProjectType" />
+            </JoinFormRowFor>
+            <JoinFormRowFor For="() => Model!.BrandType">
+                <JoinEnumSelector @bind-Value="Model!.BrandType" />
+            </JoinFormRowFor>
+            <JoinFormRowFor For="() => Model!.OngoingProject">
+                <JoinCheckbox @bind-Value="Model!.OngoingProject" />
+            </JoinFormRowFor>
+            <JoinFormRowFor For="() => Model!.JoinrpgProjectId">
+                <JoinInputNumber @bind-Value="Model!.JoinrpgProjectId" />
+            </JoinFormRowFor>
+            <JoinFormRowFor For="() => Model!.KogdaIgraProjectId">
+                <JoinInputNumber @bind-Value="Model!.KogdaIgraProjectId" />
+            </JoinFormRowFor>
+            <JoinFormRowFor For="() => Model!.ProjectUri">
+                <JoinTextInput @bind-Value="Model!.ProjectUri" />
+            </JoinFormRowFor>
+            <JoinFormRowFor For="() => Model!.Coordinators">
+                <JoinUserLinkEditor Multiple="true" @bind-Values="Model!.Coordinators" />
+            </JoinFormRowFor>
+            <JoinFormRowFor For="() => Model!.StartDate">
+                <JoinDatePicker @bind-Value="Model!.StartDate" />
+            </JoinFormRowFor>
+            <JoinFormRowFor For="() => Model!.EndDate">
+                <JoinDatePicker @bind-Value="Model!.EndDate" />
+            </JoinFormRowFor>
+            <JoinFormRowFor For="() => Model!.AlreadyCompleted">
+                <JoinCheckbox @bind-Value="Model!.AlreadyCompleted" />
+            </JoinFormRowFor>
+            <JoinFormRowFor For="() => Model!.ProjectDescription">
+                @* SignalR не принимает сообщения больше 32 КБ, а текст Blazor присылает в нём дважды. С запасом:
+                   если лимит превысить, соединение оборвётся и проект сохранится без описания. *@
+                <JoinTextArea @bind-Value="Model!.ProjectDescription" MaxLength="5000" ShowCounter="true" />
+            </JoinFormRowFor>
+            <JoinFormRow>
                 <JoinButton Submit Preset="ButtonPreset.Create" Label="Создать проект" />
-            </div>
-        </EditForm>
+            </JoinFormRow>
+        </JoinEditForm>
     </Authorized>
     <NotAuthorized>
         <p>Доступ запрещён. Эта страница доступна только председателю.</p>
@@ -110,12 +71,16 @@
 </AuthorizeView>
 
 @code {
-    [SupplyParameterFromForm]
-    private CreateViewModel? Model { get; set; }
+    // Публичное и сохраняемое — чтобы интерактивная страница взяла данные из пререндера,
+    // а не запрашивала КогдаИгру второй раз.
+    [PersistentState]
+    public CreateViewModel? Model { get; set; }
 
     [SupplyParameterFromQuery]
-    [Parameter]
-    public int? KogdaIgraId { get; set; }
+    private int? KogdaIgraId { get; set; }
+
+    private EditContext? editContext;
+    private ValidationMessageStore? coordinatorErrors;
 
     protected override async Task OnInitializedAsync()
     {
@@ -139,13 +104,30 @@
         }
 
         Model ??= new CreateViewModel();
-        Model.Coordinators ??= [];
+
+        editContext = new EditContext(Model);
+        coordinatorErrors = new ValidationMessageStore(editContext);
+        editContext.OnFieldChanged += (_, args) =>
+        {
+            if (args.FieldIdentifier.FieldName == nameof(CreateViewModel.Coordinators))
+            {
+                coordinatorErrors.Clear();
+                editContext.NotifyValidationStateChanged();
+            }
+        };
+        // Ошибка прошлой отправки не должна мешать новой: joinrpg мог не ответить тогда и ответить сейчас.
+        editContext.OnValidationRequested += (_, _) => coordinatorErrors.Clear();
     }
 
-    private async Task Submit()
+    private async Task Submit(EditContext context)
     {
-        var users = await userLoaderHelper.LoadUsersWithCheck(Model!.Coordinators);
-        var coordinators = users.Select(u => u.JoinrpgUserId).ToList();
+        var coordinators = await UserLinkFormLoader.Load(Model!.Coordinators);
+        if (coordinators.Errors.Count > 0)
+        {
+            coordinatorErrors!.Add(() => Model.Coordinators, coordinators.Errors);
+            context.NotifyValidationStateChanged();
+            return;
+        }
 
         var id = await ProjectService.CreateProject(
             Model.ProjectName,
@@ -155,28 +137,56 @@
             Model.JoinrpgProjectId,
             Model.KogdaIgraProjectId,
             Model.ProjectUri,
-            coordinators,
-            Model.StartDate,
-            Model.EndDate,
+            coordinators.UserIds,
+            Model.StartDate!.Value,
+            Model.EndDate!.Value,
             Model.AlreadyCompleted,
             Model.ProjectDescription);
 
+        // Переход занимает время: без этого до него можно нажать кнопку ещё раз и создать второй проект.
+        context.KeepSubmitProgress();
         NavigationManager.NavigateTo($"/project/{id.Value}/manage");
     }
 
-    private class CreateViewModel
+    public class CreateViewModel
     {
+        [Display(Name = "Название проекта")]
         public string ProjectName { get; set; } = "";
+
+        [Display(Name = "Тип проекта")]
         public ProjectType ProjectType { get; set; } = ProjectType.NearRpgProject;
+
+        [Display(Name = "Тип бренда")]
         public BrandType BrandType { get; set; } = BrandType.Bastilia;
+
+        [Display(Name = "Постоянный (бессрочный) проект")]
         public bool OngoingProject { get; set; }
+
+        [Display(Name = "ID проекта на JoinRPG", Description = "Необязательно")]
         public int? JoinrpgProjectId { get; set; }
+
+        [Display(Name = "ID проекта в КогдаИгра", Description = "Необязательно")]
         public int? KogdaIgraProjectId { get; set; }
+
+        [Display(Name = "Ссылка на проект")]
         public string ProjectUri { get; set; } = "";
-        public string[] Coordinators { get; set; } = [];
-        public DateOnly StartDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
-        public DateOnly EndDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+
+        [Display(Name = "Координаторы проекта",
+            Description = "ID пользователя, короткий ник из адресной строки (1 или leotsarev) или ссылка на профиль в джойне или тут")]
+        public IReadOnlyList<string> Coordinators { get; set; } = [];
+
+        [Display(Name = "Дата начала")]
+        [Required(ErrorMessage = "Укажите дату начала")]
+        public DateOnly? StartDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+
+        [Display(Name = "Плановая дата окончания")]
+        [Required(ErrorMessage = "Укажите дату окончания")]
+        public DateOnly? EndDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+
+        [Display(Name = "Проект уже завершён", Description = "Даты выше — фактические")]
         public bool AlreadyCompleted { get; set; }
+
+        [Display(Name = "Описание проекта")]
         public string ProjectDescription { get; set; } = "";
     }
 }

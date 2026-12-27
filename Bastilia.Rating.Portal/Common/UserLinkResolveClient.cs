@@ -12,7 +12,7 @@ namespace Bastilia.Rating.Portal.Common;
 /// </summary>
 /// <remarks>
 /// Вызывается по мере ввода, поэтому ничего не пишет в базу: импорт с joinrpg остаётся при сохранении формы
-/// (<see cref="UserLoaderHelper"/>).
+/// (<see cref="UserLinkFormLoader"/>, <see cref="UserLoaderHelper"/>).
 /// <para>
 /// Компонент показывает текст только у <see cref="FormatException"/> и <see cref="ServerProblemException"/>.
 /// Остальные исключения (сеть, база) он считает временным сбоем: просит попробовать ещё раз и не запоминает ответ,
@@ -62,5 +62,6 @@ internal static class UserLinkResolveRegistration
     public static IServiceCollection AddUserLinkResolver(this IServiceCollection services)
         => services
             .AddTransient<UserLinkParser>()
-            .AddTransient<IUserLinkResolveClient, UserLinkResolveClient>();
+            .AddTransient<IUserLinkResolveClient, UserLinkResolveClient>()
+            .AddTransient<UserLinkFormLoader>();
 }

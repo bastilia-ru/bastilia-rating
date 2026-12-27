@@ -93,7 +93,7 @@ public class UserLinkResolveClientTests : VerifyBase
             new JoinUserInfoClient(new HttpClient(joinRpg), options, NullLogger<JoinUserInfoClient>.Instance));
     }
 
-    private sealed class JoinRpgStub(HttpStatusCode userStatusCode) : HttpMessageHandler
+    internal sealed class JoinRpgStub(HttpStatusCode userStatusCode) : HttpMessageHandler
     {
         public HttpStatusCode UserStatusCode { get; set; } = userStatusCode;
 
