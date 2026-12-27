@@ -1,82 +1,35 @@
-﻿@switch (Item.Type)
+﻿<JoinBadge Label="@View.Label" Title="@View.Hint" Variation="@View.Variation" />
+@Name
+<JoinDateRange Start="Item.StartDate" End="Item.EndDate" HideCurrentYear="true" />@if (Item.LinkedItem is { } linked)
 {
-    case BastiliaCalendarItemType.Unknown:
-        <span class="badge bg-danger">
-            ???
-        </span>
-        <DateRangeDisplay Start="Item.StartDate" End="Item.EndDate" HideCurrentYear="true" />
-        break;
-    case BastiliaCalendarItemType.Birthday:
-        <Tooltip Title="День рождения">
-            <span class="badge bg-secondary">
-                ДР
-            </span>
-        </Tooltip>
-        <a href="/member/@Item.Id">@Item.Name</a>
-        <DateRangeDisplay Start="Item.StartDate" End="Item.EndDate" HideCurrentYear="true" />
-        if (Item.LinkedItem is BastiliaCalendarItem related)
-        {
-            <text>Празднование </text>
-            <DateRangeDisplay Start="related.StartDate" End="related.EndDate" HideCurrentYear="true" />
-        }
-
-        break;
-    case BastiliaCalendarItemType.BirthdayParty:
-        <Tooltip Title="Празднование ДР">
-            <span class="badge bg-secondary">
-                ДР
-            </span>
-        </Tooltip>
-        <a href="/member/@Item.Id">@Item.Name</a>
-        <DateRangeDisplay Start="Item.StartDate" End="Item.EndDate" HideCurrentYear="true" />
-        if (Item.LinkedItem is BastiliaCalendarItem related1)
-        {
-            <text>День рождения </text>
-            <DateRangeDisplay Start="related1.StartDate" End="related1.EndDate" HideCurrentYear="true" />
-        }
-
-        break;
-    case BastiliaCalendarItemType.Project:
-            <span class="badge bg-info">
-                Проект
-            </span>
-        <a href="/project/@Item.Id">@Item.Name</a>
-        <DateRangeDisplay Start="Item.StartDate" End="Item.EndDate" HideCurrentYear="true" />
-        break;
-    case BastiliaCalendarItemType.Game:
-        <span class="badge bg-success">
-            Игра
-        </span>
-        <a href="https://kogda-igra.ru/game/@Item.Id">@Item.Name</a>
-        <DateRangeDisplay Start="Item.StartDate" End="Item.EndDate" HideCurrentYear="true" />
-        break;
-    case BastiliaCalendarItemType.BastiliaDinner:
-        <span class="badge bg-secondary">
-            Ужин
-        </span>
-        @Item.Name
-        <DateRangeDisplay Start="Item.StartDate" End="Item.EndDate" HideCurrentYear="true" />
-        break;
-    case BastiliaCalendarItemType.ProjectGathering:
-        <span class="badge bg-info">
-            Сбор
-        </span>
-        <a href="/project/@Item.Id">@Item.Name</a>
-        <DateRangeDisplay Start="Item.StartDate" End="Item.EndDate" HideCurrentYear="true" />
-        break;
-    case BastiliaCalendarItemType.PartyEvent:
-        <span class="badge bg-secondary">
-            Вечеринка
-        </span>
-        @Item.Name
-        <DateRangeDisplay Start="Item.StartDate" End="Item.EndDate" HideCurrentYear="true" />
-        break;
-    default:
-        break;
+    <text>, @View.LinkedLabel </text>
+    <JoinDateRange Start="linked.StartDate" End="linked.EndDate" HideCurrentYear="true" />
 }
 
 @code {
     [Parameter]
     [EditorRequired]
-    public BastiliaCalendarItem Item { get; set; }
+    public required BastiliaCalendarItem Item { get; set; }
+
+    // Отдельным фрагментом, а не через @if в разметке: рядом с @if Razor выбрасывает пробелы, и слова слипаются.
+    private RenderFragment Name => View.Href is null ? @<text>@Item.Name</text> : @<a href="@View.Href">@Item.Name</a>;
+
+    private ItemView View => Item.Type switch
+    {
+        BastiliaCalendarItemType.Birthday => new("ДР", $"/member/{Item.Id}", Hint: "День рождения", LinkedLabel: "празднование"),
+        BastiliaCalendarItemType.BirthdayParty => new("ДР", $"/member/{Item.Id}", Hint: "Празднование ДР", LinkedLabel: "день рождения"),
+        BastiliaCalendarItemType.Project => new("Проект", $"/project/{Item.Id}", VariationStyleEnum.Info),
+        BastiliaCalendarItemType.ProjectGathering => new("Сбор", $"/project/{Item.Id}", VariationStyleEnum.Info),
+        BastiliaCalendarItemType.Game => new("Игра", $"https://kogda-igra.ru/game/{Item.Id}", VariationStyleEnum.Success),
+        BastiliaCalendarItemType.BastiliaDinner => new("Ужин"),
+        BastiliaCalendarItemType.PartyEvent => new("Вечеринка"),
+        _ => new("???", Variation: VariationStyleEnum.Danger),
+    };
+
+    /// <param name="Label">Текст метки типа события</param>
+    /// <param name="Href">Куда ведёт название; null — без ссылки</param>
+    /// <param name="Variation">Цвет метки; null — серый</param>
+    /// <param name="Hint">Подсказка к метке</param>
+    /// <param name="LinkedLabel">Подпись даты связанного события</param>
+    private record ItemView(string Label, string? Href = null, VariationStyleEnum? Variation = null, string? Hint = null, string? LinkedLabel = null);
 }
