@@ -1,0 +1,6 @@
+﻿{
+   : FormatException: Не указан пользователь. Введите ID, короткий ник или ссылку вида https://joinrpg.ru/user/1 или https://rating.bastilia.ru/member/1.,
+  42: ServerProblemException: Пользователь с ID 42 не найден.,
+  https://vk.com/id1: FormatException: Не удалось разобрать ссылку «https://vk.com/id1». Введите ID, короткий ник или ссылку вида https://joinrpg.ru/user/1 или https://rating.bastilia.ru/member/1.,
+  ivanov: ServerProblemException: Пользователь «ivanov» не найден. По нику ищем только тех, кто уже есть на этом сайте, остальных укажите по ID.
+}

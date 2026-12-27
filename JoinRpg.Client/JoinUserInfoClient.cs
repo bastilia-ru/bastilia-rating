@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using JoinRpg.XGameApi.Contract;
@@ -17,9 +18,17 @@ namespace JoinRpg.Client
         public async Task<PlayerInfo?> GetUserInfo(int userId)
         {
             accessToken ??= await AuthenticateAsync();
-            httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-            httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; RatingbastiliaRu/1.0)");
-            var response = await httpClient.GetAsync(new Uri($"{host}/x-api/users/{userId}"));
+
+            // Заголовки — на запрос, а не в DefaultRequestHeaders: там User-Agent удлинялся бы с каждым вызовом.
+            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"{host}/x-api/users/{userId}"));
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            request.Headers.UserAgent.ParseAdd("Mozilla/5.0 (compatible; RatingbastiliaRu/1.0)");
+            using var response = await httpClient.SendAsync(request);
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                // Токен истёк: клиент живёт, пока открыта страница. Следующий вызов получит новый.
+                accessToken = null;
+            }
             response.EnsureSuccessStatusCode();
             return await response.Content.ReadFromJsonAsync<PlayerInfo>();
         }

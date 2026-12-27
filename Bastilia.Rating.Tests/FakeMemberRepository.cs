@@ -4,7 +4,7 @@ internal sealed class FakeMemberRepository(BastiliaMember? member = null, long? 
 {
     public Task<BastiliaMember?> GetByIdAsync(UserIdentification userId) => Task.FromResult(member);
 
-    public Task<BastiliaMember?> GetBySlugAsync(string slug) => throw new NotImplementedException();
+    public Task<BastiliaMember?> GetBySlugAsync(string slug) => Task.FromResult(member?.Slug == slug ? member : null);
 
     public Task<BastiliaMember?> GetByTelegramChatIdAsync(TelegramChatId chatId)
         => chatIdToThrow is not null && chatId.Value == chatIdToThrow
