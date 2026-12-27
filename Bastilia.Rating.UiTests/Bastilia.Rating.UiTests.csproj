@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Точка входа своя (ManualRun): «dotnet run» открывает портал под выбранной ролью -->
+    <GenerateProgramFile>false</GenerateProgramFile>
+    <IsPackable>false</IsPackable>
+    <!-- Здесь живёт вход без пароля. В образ и на прод этот проект попадать не должен. -->
+    <IsPublishable>false</IsPublishable>
+    <!-- Нужны Docker и Chrome, поэтому обычный «dotnet test» по решению проект пропускает.
+         Запуск: dotnet test ./Bastilia.Rating.UiTests -->
+    <IsTestProject Condition="'$(SolutionPath)' != '' and '$(BuildingInsideVisualStudio)' != 'true'">false</IsTestProject>
+  </PropertyGroup>
+
+  <!-- Пакет Playwright несёт драйвер под все системы, копируем только нужный -->
+  <PropertyGroup>
+    <PlaywrightPlatform Condition="$([MSBuild]::IsOSPlatform('Windows'))">win</PlaywrightPlatform>
+    <PlaywrightPlatform Condition="$([MSBuild]::IsOSPlatform('Linux'))">linux</PlaywrightPlatform>
+    <PlaywrightPlatform Condition="$([MSBuild]::IsOSPlatform('OSX'))">osx</PlaywrightPlatform>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Microsoft.Playwright" />
+    <PackageReference Include="Shouldly" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Bastilia.Rating.Database\Bastilia.Rating.Database.csproj" />
+    <ProjectReference Include="..\Bastilia.Rating.Domain\Bastilia.Rating.Domain.csproj" />
+    <ProjectReference Include="..\Bastilia.Rating.Portal\Bastilia.Rating.Portal.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

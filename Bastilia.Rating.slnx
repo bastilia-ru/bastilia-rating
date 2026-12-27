@@ -17,6 +17,10 @@
     <File Path=".github/workflows/deploy-prod.yml" />
     <File Path=".github/workflows/vaildate-dependabot.yml" />
   </Folder>
+  <Folder Name="/Solution Items/docs/">
+    <File Path="docs/kimi-setup.md" />
+    <File Path="docs/ui-tests.md" />
+  </Folder>
   <Folder Name="/Solution Items/scripts/">
     <File Path="scripts/migrate-prod-to-localhost.ps1" />
     <File Path="scripts/pgloader.ps1" />
@@ -27,6 +31,7 @@
   <Project Path="Bastilia.Rating.Portal.Client/Bastilia.Rating.Portal.Client.csproj" />
   <Project Path="Bastilia.Rating.Portal/Bastilia.Rating.Portal.csproj" />
   <Project Path="Bastilia.Rating.Tests/Bastilia.Rating.Tests.csproj" />
+  <Project Path="Bastilia.Rating.UiTests/Bastilia.Rating.UiTests.csproj" />
   <Project Path="JoinRpg.Client/JoinRpg.Client.csproj" />
   <Project Path="JoinRpg.XGameApi.Contract/JoinRpg.XGameApi.Contract.csproj" />
 </Solution>
