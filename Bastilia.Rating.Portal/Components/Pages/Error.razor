@@ -2,29 +2,21 @@
 @page "/Error/{StatusCode:int}"
 @using JoinRpg.Common.WebInfrastructure
 
-<PageTitle>@title</PageTitle>
+<PageTitle>@Title</PageTitle>
 
-<h1 class="text-danger">@title</h1>
-@if (StatusCode == StatusCodes.Status404NotFound)
-{
-    <h3 class="text-danger">
-        Если вы перешли на эту страницу по ссылке с нашего сайта, обратитесь в техподдержку.
-    </h3>
-}
-else
-{
-    <h3 class="text-danger">При обработке вашего запроса возникла ошибка.</h3>
-}
+<h1>@Title</h1>
+<p>@Message</p>
+<p><JoinButton Href="/" Label="На главную" Variation="VariationStyleEnum.Primary" /></p>
 
 @if (info is not null)
 {
-    <SupportInfoPanel ActivityId="@info.ActivityId"
-                      RequestId="@info.RequestId"
-                      Path="@info.Path"
-                      Referer="@info.Referer"
-                      PodName="@info.PodName"
-                      Version="@info.Version.Version"
-                      CommitSha="@info.Version.CommitSha" />
+    <JoinSupportInfoPanel ActivityId="@info.ActivityId"
+                          RequestId="@info.RequestId"
+                          Path="@info.Path"
+                          Referer="@info.Referer"
+                          PodName="@info.PodName"
+                          Version="@info.Version.Version"
+                          CommitSha="@info.Version.CommitSha" />
 }
 
 @code {
@@ -36,7 +28,19 @@ else
 
     private ErrorSupportInfo? info;
 
-    private string title => StatusCode == StatusCodes.Status404NotFound ? "Страница не найдена" : "Ошибка";
+    private string Title => StatusCode switch
+    {
+        StatusCodes.Status404NotFound => "Страница не найдена",
+        StatusCodes.Status403Forbidden => "Нет доступа",
+        _ => "Ошибка",
+    };
+
+    private string Message => StatusCode switch
+    {
+        StatusCodes.Status404NotFound => "Если вы перешли на эту страницу по ссылке с нашего сайта, обратитесь в техподдержку.",
+        StatusCodes.Status403Forbidden => "У вас нет прав на эту страницу. Если они должны быть, обратитесь в техподдержку.",
+        _ => "При обработке вашего запроса возникла ошибка.",
+    };
 
     protected override void OnInitialized()
     {
@@ -47,6 +51,13 @@ else
 
         // Если маршрут не дал статус (страница открыта из UseExceptionHandler), берём его из ответа.
         StatusCode ??= HttpContext.Response.StatusCode is var sc and > 0 ? sc : null;
+
+        // Страницу открыли по её адресу (/404, /403): без этого она ответила бы 200.
+        if (StatusCode is >= 400 and < 500 && !HttpContext.Response.HasStarted)
+        {
+            HttpContext.Response.StatusCode = StatusCode.Value;
+        }
+
         info = ErrorSupportInfo.FromHttpContext(HttpContext);
     }
 }
