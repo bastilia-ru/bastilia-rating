@@ -1,78 +1,66 @@
+@using System.ComponentModel.DataAnnotations
 @inject IProjectService projectService
 @inject NavigationManager navigationManager
 
 <JoinCollapsePanel>
     <Header>Добавить шаблон ачивки</Header>
     <ChildContent>
-        <EditForm FormName="AddTemplateForm" Model="Model" OnValidSubmit="Add">
-            <div class="mb-2">
-                <label>
-                    Название:
-                    <InputText @bind-Value="Model!.Name" class="form-control" />
-                </label>
-            </div>
-            <div class="mb-2">
-                <label>
-                    Описание:
-                    <InputTextArea @bind-Value="Model!.Description" class="form-control" />
-                </label>
-            </div>
-            <div class="mb-2">
-                <label>
-                    Стоимость:
-                    <InputSelect @bind-Value="Model!.RatingValue" class="form-select">
-                        @foreach (var value in ProjectLevel.GetAchievementRatingValues())
-                        {
-                            <option value="@value">@Bastilia.Rating.Portal.Client.CountHelper.DisplayCount(value, "балл", "балла", "баллов")</option>
-                        }
-                    </InputSelect>
-                </label>
-            </div>
+        <JoinEditForm FormName="AddTemplateForm" Model="model" OnValidSubmit="Add">
+            <DataAnnotationsValidator />
+            <JoinFormRowFor For="() => model.Name">
+                <JoinTextInput @bind-Value="model.Name" />
+            </JoinFormRowFor>
+            <JoinFormRowFor For="() => model.Description">
+                <JoinTextArea @bind-Value="model.Description" MaxLength="MaxDescriptionLength" ShowCounter="true" />
+            </JoinFormRowFor>
+            <JoinFormRow Label="Стоимость">
+                <JoinTypedSelector TKey="int" TItem="int"
+                                   Items="@([.. ProjectLevel.GetAchievementRatingValues()])"
+                                   KeySelector="value => value"
+                                   ToListItem="@(value => TypedSelectList.CreateItem(value, Bastilia.Rating.Portal.Client.CountHelper.DisplayCount(value, "балл", "балла", "баллов")))"
+                                   Values="[model.RatingValue]"
+                                   ValuesChanged="values => model.RatingValue = values[0]" />
+            </JoinFormRow>
             @if (error is not null)
             {
-                <JoinAlert Variation="VariationStyleEnum.Danger">@error</JoinAlert>
+                <JoinErrorMessage>@error</JoinErrorMessage>
             }
-            <div>
+            <JoinFormRow>
                 <JoinButton Submit Preset="ButtonPreset.Add" Label="Добавить шаблон" />
-            </div>
-        </EditForm>
+            </JoinFormRow>
+        </JoinEditForm>
     </ChildContent>
 </JoinCollapsePanel>
 
 @code {
+    /// <summary>
+    /// SignalR не принимает сообщения больше 32 КБ, а текст поля Blazor присылает в нём дважды. Если лимит превысить,
+    /// соединение оборвётся и шаблон сохранится без введённого описания. Поле без этого лимита — <see cref="LongTextInput"/>.
+    /// </summary>
+    internal const int MaxDescriptionLength = 5000;
+
     [Parameter, EditorRequired]
     public BastiliaProjectId ProjectId { get; set; } = null!;
 
     [Parameter, EditorRequired]
     public ProjectLevel ProjectLevel { get; set; }
 
-    [Parameter]
-    public EventCallback OnCompleted { get; set; }
-
-    [SupplyParameterFromForm]
-    private AddTemplateViewModel? Model { get; set; }
-
+    private AddTemplateViewModel model = null!;
     private string? error;
 
     protected override void OnInitialized()
     {
-        Model ??= new AddTemplateViewModel { RatingValue = ProjectLevel.GetAchievementRatingValues()[^1] };
-        base.OnInitialized();
+        model = new AddTemplateViewModel { RatingValue = ProjectLevel.GetAchievementRatingValues()[^1] };
     }
 
-    private async Task Add()
+    private async Task Add(EditContext context)
     {
-        if (string.IsNullOrWhiteSpace(Model!.Name))
-        {
-            error = "Заполните название ачивки";
-            return;
-        }
         error = null;
 
         try
         {
             await projectService.AddAchievementTemplates(ProjectId,
-                [new AchievementTemplateInput(Model.Name, Model.Description, Model.RatingValue)]);
+                [new AchievementTemplateInput(model.Name, model.Description, model.RatingValue)]);
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
@@ -80,14 +68,19 @@
             return;
         }
 
-        await OnCompleted.InvokeAsync();
+        context.KeepSubmitProgress();
         navigationManager.NavigateTo(navigationManager.Uri, forceLoad: true);
     }
 
     private class AddTemplateViewModel
     {
+        [Display(Name = "Название")]
+        [Required(ErrorMessage = "Заполните название ачивки")]
         public string Name { get; set; } = "";
+
+        [Display(Name = "Описание")]
         public string Description { get; set; } = "";
+
         public int RatingValue { get; set; }
     }
 }

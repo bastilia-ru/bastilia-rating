@@ -1,61 +1,56 @@
+@using System.ComponentModel.DataAnnotations
 @inject IProjectService projectService
 @inject NavigationManager navigationManager
-@rendermode InteractiveServer
 
-<EditForm FormName="@($"EditTemplateForm_{Template.TemplateId.Value}")" Model="Model" OnValidSubmit="Save">
-    <div>
-        <label>
-            Название:
-            <InputText @bind-Value="Model!.Name" class="form-control" />
-        </label>
-    </div>
-    <div>
-        <label>
-            Описание:
-            <InputTextArea @bind-Value="Model!.Description" class="form-control" />
-        </label>
-    </div>
-    @if (error is not null)
-    {
-        <JoinAlert Variation="VariationStyleEnum.Danger">@error</JoinAlert>
-    }
-    <div>
-        <JoinButton Submit Preset="ButtonPreset.Save" />
-        <JoinButton Preset="ButtonPreset.Delete" Style="VariationStyleEnum.Danger"
-                    AutoConfirm AutoConfirmMessage="@($"Удалить шаблон ачивки «{Template.Name}»?")"
-                    OnClick="args => Delete(args)" />
-    </div>
-</EditForm>
+<JoinPanel>
+    <Header>Ачивка за @Bastilia.Rating.Portal.Client.CountHelper.DisplayCount(Template.RatingValue, "балл", "балла", "баллов")</Header>
+    <ChildContent>
+        <JoinEditForm FormName="@($"EditTemplateForm_{Template.TemplateId.Value}")" Model="model" OnValidSubmit="Save">
+            <DataAnnotationsValidator />
+            <JoinFormRowFor For="() => model.Name">
+                <JoinTextInput @bind-Value="model.Name" />
+            </JoinFormRowFor>
+            <JoinFormRow Label="Описание">
+                <LongTextInput @ref="descriptionInput" InitialValue="@Template.Description" />
+            </JoinFormRow>
+            @if (error is not null)
+            {
+                <JoinErrorMessage>@error</JoinErrorMessage>
+            }
+            <JoinFormRow>
+                <JoinButtonGroup>
+                    <JoinButton Submit Preset="ButtonPreset.Save" />
+                    <JoinButton Preset="ButtonPreset.Delete" Variation="VariationStyleEnum.Danger"
+                                AutoConfirm AutoConfirmMessage="@($"Удалить шаблон ачивки «{Template.Name}»?")"
+                                OnClick="Delete" />
+                </JoinButtonGroup>
+            </JoinFormRow>
+        </JoinEditForm>
+    </ChildContent>
+</JoinPanel>
 
 @code {
     [Parameter, EditorRequired]
     public required Bastilia.Rating.Domain.AchievementTemplate Template { get; set; }
 
-    [Parameter]
-    public EventCallback OnCompleted { get; set; }
-
-    [SupplyParameterFromForm]
-    private EditTemplateViewModel? Model { get; set; }
-
+    private EditTemplateViewModel model = null!;
+    private LongTextInput descriptionInput = null!;
     private string? error;
 
-    protected override void OnInitialized()
-    {
-        Model ??= new EditTemplateViewModel { Name = Template.Name, Description = Template.Description };
-        base.OnInitialized();
-    }
+    protected override void OnInitialized() => model = new EditTemplateViewModel { Name = Template.Name };
 
-    private async Task Save()
+    private async Task Save(EditContext context)
     {
-        if (string.IsNullOrWhiteSpace(Model!.Name))
-        {
-            error = "Заполните название ачивки";
-            return;
-        }
         error = null;
 
-        await projectService.UpdateAchievementTemplate(Template.TemplateId, Model.Name, Model.Description);
-        await OnCompleted.InvokeAsync();
+        if (await descriptionInput.ReadText() is not string description)
+        {
+            error = "Описание слишком длинное, сократите его";
+            return;
+        }
+
+        await projectService.UpdateAchievementTemplate(Template.TemplateId, model.Name, description);
+        context.KeepSubmitProgress();
         navigationManager.NavigateTo(navigationManager.Uri, forceLoad: true);
     }
 
@@ -71,18 +66,15 @@
             error = "Нельзя удалить шаблон: по нему уже выданы достижения";
             return;
         }
-        finally
-        {
-            args.ExitProgressState = true;
-        }
 
-        await OnCompleted.InvokeAsync();
+        args.ExitProgressState = false;
         navigationManager.NavigateTo(navigationManager.Uri, forceLoad: true);
     }
 
     private class EditTemplateViewModel
     {
+        [Display(Name = "Название")]
+        [Required(ErrorMessage = "Заполните название ачивки")]
         public string Name { get; set; } = "";
-        public string Description { get; set; } = "";
     }
 }

@@ -5,15 +5,13 @@
 <JoinCollapsePanel>
     <Header>Удалить проект</Header>
     <ChildContent>
-        <EditForm FormName="DeleteProjectForm" Model="Model" OnValidSubmit="Delete">
-            @if (error is not null)
-            {
-                <JoinAlert Variation="VariationStyleEnum.Danger">@error</JoinAlert>
-            }
-            <div>
-                <JoinButton Submit Label="Удалить проект" Style="VariationStyleEnum.Danger" />
-            </div>
-        </EditForm>
+        @if (error is not null)
+        {
+            <JoinErrorMessage>@error</JoinErrorMessage>
+        }
+        <JoinButton Label="Удалить проект" Variation="VariationStyleEnum.Danger"
+                    AutoConfirm AutoConfirmMessage="@($"Удалить проект «{ProjectName}»?")"
+                    OnClick="Delete" />
     </ChildContent>
 </JoinCollapsePanel>
 
@@ -21,21 +19,15 @@
     [Parameter, EditorRequired]
     public BastiliaProjectId ProjectId { get; set; } = null!;
 
-    [SupplyParameterFromForm]
-    private DeleteViewModel? Model { get; set; }
+    [Parameter, EditorRequired]
+    public string ProjectName { get; set; } = null!;
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
     private string? error;
 
-    protected override void OnInitialized()
-    {
-        Model ??= new DeleteViewModel();
-        base.OnInitialized();
-    }
-
-    private async Task Delete()
+    private async Task Delete(ButtonClickEventArgs args)
     {
         var authState = await AuthenticationStateTask!;
         if (!authState.User.IsInRole(BastiliaRoles.President))
@@ -43,14 +35,10 @@
             error = "Удалить проект может только председатель";
             return;
         }
-
         error = null;
 
         await projectService.DeleteProject(ProjectId);
+        args.ExitProgressState = false;
         navigationManager.NavigateTo("/projects");
-    }
-
-    private class DeleteViewModel
-    {
     }
 }

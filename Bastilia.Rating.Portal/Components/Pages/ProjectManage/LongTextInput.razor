@@ -1,0 +1,46 @@
+@*
+    Многострочное поле для текста, который может оказаться длинным. JoinTextArea в интерактивной серверной форме
+    присылает весь текст одним сообщением при каждой правке, а SignalR рвёт соединение на сообщении больше 32 КБ
+    (около 8000 русских букв), и правка молча теряется. Здесь обработчиков у поля нет: правки остаются в браузере,
+    а текст целиком читается потоком, по частям, когда форму сохраняют.
+*@
+@inject IJSRuntime jsRuntime
+
+<textarea @ref="textArea" id="@inputId" class="join-input long-text-input" rows="4" value="@InitialValue"></textarea>
+
+@code {
+    private const long MaxBytes = 1024 * 1024;
+
+    /// <summary>Текст, с которым открывается поле. Введённое пользователем отдаёт <see cref="ReadText"/>.</summary>
+    [Parameter, EditorRequired]
+    public string InitialValue { get; set; } = "";
+
+    [CascadingParameter]
+    private FormRowLabelTarget? LabelTarget { get; set; }
+
+    private ElementReference textArea;
+    private string? inputId;
+
+    protected override void OnParametersSet() => inputId = LabelTarget?.Claim(this);
+
+    /// <summary>Текст из поля; <c>null</c>, если он длиннее мегабайта.</summary>
+    public async Task<string?> ReadText()
+    {
+        await using var module = await jsRuntime.InvokeAsync<IJSObjectReference>("import",
+            $"./{Assets["Components/Pages/ProjectManage/LongTextInput.razor.js"]}");
+        await using var text = await module.InvokeAsync<IJSStreamReference?>("readText", textArea);
+        if (text is null)
+        {
+            return "";
+        }
+
+        if (text.Length > MaxBytes)
+        {
+            return null;
+        }
+
+        await using var stream = await text.OpenReadStreamAsync(MaxBytes);
+        using var reader = new StreamReader(stream);
+        return await reader.ReadToEndAsync();
+    }
+}

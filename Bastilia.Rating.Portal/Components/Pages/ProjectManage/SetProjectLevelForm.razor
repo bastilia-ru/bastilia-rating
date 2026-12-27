@@ -1,3 +1,4 @@
+@using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IProjectService projectService
 @inject NavigationManager navigationManager
@@ -5,31 +6,29 @@
 <JoinCollapsePanel>
     <Header>Уровень проекта</Header>
     <ChildContent>
-        <EditForm FormName="SetProjectLevelForm" Model="Model" OnValidSubmit="Save">
-            <div>
-                <label>
-                    Уровень:
-                    <InputSelect @bind-Value="Model!.ProjectLevel" class="form-select">
-                        <option value="">— выберите уровень —</option>
-                        <option value="@ProjectLevel.XS">XS</option>
-                        <option value="@ProjectLevel.S">S</option>
-                        <option value="@ProjectLevel.M">M</option>
-                        <option value="@ProjectLevel.L">L</option>
-                    </InputSelect>
-                </label>
-            </div>
-            @if (Model!.ProjectLevel is not null)
+        <JoinEditForm FormName="SetProjectLevelForm" Model="model" OnValidSubmit="Save">
+            <DataAnnotationsValidator />
+            <JoinFormRowFor For="() => model.Level">
+                <JoinTypedSelector TKey="ProjectLevel" TItem="ProjectLevel"
+                                   Items="Enum.GetValues<ProjectLevel>()"
+                                   KeySelector="level => level"
+                                   ToListItem="@(level => TypedSelectList.CreateItem(level, level.ToString()))"
+                                   @bind-Values="model.Level"
+                                   EmptyText="— выберите уровень —"
+                                   Required="true" />
+            </JoinFormRowFor>
+            @if (model.Level is [var selected])
             {
-                <div class="alert alert-info">@Model.ProjectLevel.Value.GetSizeDescription()</div>
+                <JoinAlert Variation="VariationStyleEnum.Info">@selected.GetSizeDescription()</JoinAlert>
             }
             @if (error is not null)
             {
-                <JoinAlert Variation="VariationStyleEnum.Danger">@error</JoinAlert>
+                <JoinErrorMessage>@error</JoinErrorMessage>
             }
-            <div>
+            <JoinFormRow>
                 <JoinButton Submit Preset="ButtonPreset.Save" Label="Сохранить уровень" />
-            </div>
-        </EditForm>
+            </JoinFormRow>
+        </JoinEditForm>
     </ChildContent>
 </JoinCollapsePanel>
 
@@ -40,24 +39,15 @@
     [Parameter]
     public ProjectLevel? CurrentLevel { get; set; }
 
-    [Parameter]
-    public EventCallback OnCompleted { get; set; }
-
-    [SupplyParameterFromForm]
-    private SetLevelViewModel? Model { get; set; }
-
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
+    private SetLevelViewModel model = null!;
     private string? error;
 
-    protected override void OnInitialized()
-    {
-        Model ??= new SetLevelViewModel { ProjectLevel = CurrentLevel };
-        base.OnInitialized();
-    }
+    protected override void OnInitialized() => model = new SetLevelViewModel { Level = CurrentLevel is { } level ? [level] : [] };
 
-    private async Task Save()
+    private async Task Save(EditContext context)
     {
         var authState = await AuthenticationStateTask!;
         if (!authState.User.IsInRole(BastiliaRoles.President))
@@ -65,20 +55,18 @@
             error = "Уровень проекта может изменить только председатель";
             return;
         }
-        if (Model!.ProjectLevel is null)
-        {
-            error = "Выберите уровень проекта";
-            return;
-        }
         error = null;
 
-        await projectService.SetProjectLevel(ProjectId, Model.ProjectLevel.Value);
-        await OnCompleted.InvokeAsync();
+        await projectService.SetProjectLevel(ProjectId, model.Level[0]);
+        context.KeepSubmitProgress();
         navigationManager.NavigateTo(navigationManager.Uri, forceLoad: true);
     }
 
     private class SetLevelViewModel
     {
-        public ProjectLevel? ProjectLevel { get; set; }
+        /// <summary>Одно значение или пусто: <c>JoinTypedSelector</c> работает со списком.</summary>
+        [Display(Name = "Уровень")]
+        [MinLength(1, ErrorMessage = "Выберите уровень проекта")]
+        public ProjectLevel[] Level { get; set; } = [];
     }
 }

@@ -4,16 +4,14 @@
 <JoinCollapsePanel>
     <Header>Добавить шаблоны ачивок</Header>
     <ChildContent>
-        <EditForm FormName="AddTemplatesForm" Model="Model" OnValidSubmit="Complete">
-            <AchievementTemplateNamesInput ProjectLevel="ProjectLevel" Templates="Model!.Templates" LevelSelectable="false" />
+        <JoinEditForm FormName="AddTemplatesForm" Model="model" OnValidSubmit="Complete">
+            <AchievementTemplateNamesInput ProjectLevel="ProjectLevel" Templates="model.Templates" LevelSelectable="false" />
             @if (error is not null)
             {
-                <JoinAlert Variation="VariationStyleEnum.Danger">@error</JoinAlert>
+                <JoinErrorMessage>@error</JoinErrorMessage>
             }
-            <div>
-                <JoinButton Submit Preset="ButtonPreset.Add" Label="Добавить шаблоны" />
-            </div>
-        </EditForm>
+            <JoinButton Submit Preset="ButtonPreset.Add" Label="Добавить шаблоны" />
+        </JoinEditForm>
     </ChildContent>
 </JoinCollapsePanel>
 
@@ -24,23 +22,17 @@
     [Parameter, EditorRequired]
     public ProjectLevel ProjectLevel { get; set; }
 
-    [Parameter]
-    public EventCallback OnCompleted { get; set; }
-
-    [SupplyParameterFromForm]
-    private AddTemplatesViewModel? Model { get; set; }
-
+    private AddTemplatesViewModel model = null!;
     private string? error;
 
     protected override void OnInitialized()
     {
-        Model ??= new AddTemplatesViewModel { Templates = AchievementTemplateInputHelper.CreateDefaults(ProjectLevel) };
-        base.OnInitialized();
+        model = new AddTemplatesViewModel { Templates = AchievementTemplateInputHelper.CreateDefaults(ProjectLevel) };
     }
 
-    private async Task Complete()
+    private async Task Complete(EditContext context)
     {
-        if (Model!.Templates.Any(t => string.IsNullOrWhiteSpace(t.Name)))
+        if (model.Templates.Any(t => string.IsNullOrWhiteSpace(t.Name)))
         {
             error = "Заполните название для каждой ачивки уровня";
             return;
@@ -49,7 +41,7 @@
 
         try
         {
-            await projectService.AddAchievementTemplates(ProjectId, Model.Templates);
+            await projectService.AddAchievementTemplates(ProjectId, model.Templates);
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
         {
@@ -57,7 +49,7 @@
             return;
         }
 
-        await OnCompleted.InvokeAsync();
+        context.KeepSubmitProgress();
         navigationManager.NavigateTo(navigationManager.Uri, forceLoad: true);
     }
 

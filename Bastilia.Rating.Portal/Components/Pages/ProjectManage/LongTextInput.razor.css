@@ -1,0 +1,8 @@
+/* Высота — как у JoinTextArea: растёт вместе с текстом, но не выше трёх четвертей экрана. */
+@supports (field-sizing: content) {
+    .long-text-input {
+        field-sizing: content;
+        min-height: calc(4lh + 14px);
+        max-height: 75vh;
+    }
+}
