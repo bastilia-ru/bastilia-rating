@@ -26,7 +26,7 @@ internal class TelegramNewsSender(
         try
         {
             result = await telegramServiceFactory.GetSender().SendAsync(
-                new TelegramOutgoingMessage(chatId, message, TelegramTextFormat.Html),
+                new TelegramOutgoingMessage(chatId, message.Contents, TelegramTextFormat.Html),
                 cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

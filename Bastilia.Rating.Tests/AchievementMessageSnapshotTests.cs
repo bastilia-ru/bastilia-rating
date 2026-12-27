@@ -18,10 +18,10 @@ public class AchievementMessageSnapshotTests : VerifyBase
             Description: "desc", DefaultUri: false,
             RatingValue: 0, YearlyAchievement: false, TemplateId: new TemplateId(7));
 
-        var message = new AchievementMessageBuilder()
+        var message = TelegramTestFactory.CreateAchievementMessageBuilder()
             .BuildMessage("Имя & Фамилия", template, "Проект «Рассвет»", "rassvet", "rating.bastilia.ru", participatesInRating: true);
 
-        return Verify(message);
+        return Verify(message.Contents);
     }
 
     [Fact]
@@ -32,9 +32,9 @@ public class AchievementMessageSnapshotTests : VerifyBase
             Description: "desc", DefaultUri: false,
             RatingValue: 5, YearlyAchievement: false, TemplateId: new TemplateId(7));
 
-        var message = new AchievementMessageBuilder()
+        var message = TelegramTestFactory.CreateAchievementMessageBuilder()
             .BuildMessage("Имя & Фамилия", template, "Проект «Рассвет»", "rassvet", "rating.bastilia.ru", participatesInRating: false);
 
-        return Verify(message);
+        return Verify(message.Contents);
     }
 }

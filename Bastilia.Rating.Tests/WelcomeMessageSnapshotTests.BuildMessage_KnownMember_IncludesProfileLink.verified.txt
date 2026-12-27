@@ -2,4 +2,4 @@
 
 Привет! Я надзиратель бастильской тюрьмы. Я буду уведомлять тебя, если случилось что-то интересное — например, ты получил ачивку в рейтинге.
 
-<a href="https://rating.bastilia.ru/member/leo">Твой профиль в рейтинге</a>
+<a href="https://rating.bastilia.ru/member/leo" target="_blank" rel="nofollow">Твой профиль в рейтинге</a>

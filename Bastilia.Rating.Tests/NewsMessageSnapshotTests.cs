@@ -26,7 +26,31 @@ public class NewsMessageSnapshotTests : VerifyBase
 
         var message = TelegramTestFactory.CreateMessageBuilder().BuildMessage(news, "Мой проект", "my-project", "rating.bastilia.ru");
 
-        return Verify(message);
+        return Verify(message.Contents);
+    }
+
+    private const string MarkdownWithLists = """
+        Что взять с собой:
+
+        - спальник
+        - **фонарик**
+
+        Порядок заезда:
+
+        1. регистрация
+        2. расселение
+
+        До встречи!
+        """;
+
+    [Fact]
+    public Task BuildMessage_WithLists_ProducesStableTelegramPost()
+    {
+        var news = new ProjectNews(1, new BastiliaProjectId(2), new UserIdentification(3), "Имя Автора", CreatedAt, MarkdownWithLists, NewsSendStatus.NotSent, null);
+
+        var message = TelegramTestFactory.CreateMessageBuilder().BuildMessage(news, "Мой проект", "my-project", "rating.bastilia.ru");
+
+        return Verify(message.Contents);
     }
 
     [Fact]
@@ -34,6 +58,6 @@ public class NewsMessageSnapshotTests : VerifyBase
     {
         var html = TelegramTestFactory.CreateHtmlRenderer().RenderMarkdownToTelegramHtml(Markdown);
 
-        return Verify(html);
+        return Verify(html.Contents);
     }
 }

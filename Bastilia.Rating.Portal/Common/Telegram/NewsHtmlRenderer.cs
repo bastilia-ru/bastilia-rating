@@ -1,10 +1,10 @@
-using JoinRpg.Common.WebInfrastructure.HtmlSanitize;
+using JoinRpg.Common.PrimitiveTypes;
+using JoinRpg.Common.Telegram;
 using Markdig;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Bastilia.Rating.Portal.Common.Telegram;
 
-public class NewsHtmlRenderer(IServiceProvider serviceProvider)
+public class NewsHtmlRenderer(ITelegramHtmlPreparer htmlPreparer)
 {
     private static readonly MarkdownPipeline MarkdownPipeline = new MarkdownPipelineBuilder()
         .UseAdvancedExtensions()
@@ -12,35 +12,21 @@ public class NewsHtmlRenderer(IServiceProvider serviceProvider)
         .DisableHtml()
         .Build();
 
-    public string RenderMarkdownToTelegramHtml(string markdown)
-    {
-        var html = Markdown.ToHtml(markdown, MarkdownPipeline);
-
-        // IJoinTelegramHtmlSanitizer — одноразовый: Dispose возвращает экземпляр в пул,
-        // поэтому берём новый из DI на каждый рендер.
-        using var sanitizer = serviceProvider.GetRequiredService<IJoinTelegramHtmlSanitizer>();
-        return sanitizer.Sanitize(ToTelegramHtmlString(html));
-    }
+    /// <summary>
+    /// Готовый к показу Telegram HTML новости (санитизирован и сокращён до лимита Telegram).
+    /// Используется для показа новости на сайте.
+    /// </summary>
+    public TelegramHtmlString RenderMarkdownToTelegramHtml(string markdown)
+        => htmlPreparer.Prepare(RenderMarkdownToHtml(markdown));
 
     /// <summary>
-    /// Эквивалент ToTelegramHtmlString из JoinRpg.Markdown (MarkDownRendererFacade):
-    /// Telegram не понимает блочные теги, а telegram-санитайзер (IJoinTelegramHtmlSanitizer)
-    /// выбрасывает их содержимое-теги (p, ul, ol, li), поэтому переносы строк вставляем заранее,
-    /// пока закрывающие теги ещё на месте.
+    /// HTML-фрагмент новости <b>без санитизации</b>: только для сборки сообщения, которое
+    /// затем целиком проходит через <see cref="ITelegramHtmlPreparer"/> (см. <see cref="NewsMessageBuilder"/>).
+    /// Поэтому internal — снаружи сборки доступен только санитизированный вариант.
     /// </summary>
     /// <remarks>
-    /// Отличия от joinrpg: там заменяется только <c>&lt;/p&gt;</c> (плюс TrimEnd) и финальная
-    /// telegram-санитизация с флэттингом происходит отдельным этапом при отправке; у нас обёртки
-    /// списков (ul/ol) убираются здесь же, а пункты (li) разделяются переносом, чтобы после
-    /// флэттинга пункты и абзацы не слипались.
+    /// Блочные теги (абзацы, списки) не трогаем: переносы и маркеры пунктов вместо них ставит preparer.
     /// </remarks>
-    private static string ToTelegramHtmlString(string html)
-        => html
-            .Replace("</p>", "</p>\n")
-            .Replace("</li>", "</li>\n")
-            .Replace("<ul>", string.Empty)
-            .Replace("</ul>", string.Empty)
-            .Replace("<ol>", string.Empty)
-            .Replace("</ol>", string.Empty)
-            .Trim();
+    internal string RenderMarkdownToHtml(string markdown)
+        => Markdown.ToHtml(markdown, MarkdownPipeline);
 }

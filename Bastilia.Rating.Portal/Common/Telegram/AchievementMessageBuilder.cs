@@ -1,11 +1,13 @@
 using System.Net;
 using Bastilia.Rating.Domain;
+using JoinRpg.Common.PrimitiveTypes;
+using JoinRpg.Common.Telegram;
 
 namespace Bastilia.Rating.Portal.Common.Telegram;
 
-public class AchievementMessageBuilder
+public class AchievementMessageBuilder(ITelegramHtmlPreparer htmlPreparer)
 {
-    public string BuildMessage(string memberName, AchievementTemplate template, string projectName, string? projectSlug, string ratingHost, bool participatesInRating)
+    public TelegramHtmlString BuildMessage(string memberName, AchievementTemplate template, string projectName, string? projectSlug, string ratingHost, bool participatesInRating)
     {
         var linkTarget = projectSlug ?? template.Project?.BastiliaProjectId.Value.ToString()
             ?? throw new ArgumentException("Не удалось определить ссылку на проект: ни projectSlug, ни template.Project не заданы.", nameof(projectSlug));
@@ -15,6 +17,6 @@ public class AchievementMessageBuilder
         var achievement = $"🎖 Вам выдана ачивка «<b>{WebUtility.HtmlEncode(template.Name)}</b>»\n{points}проект {WebUtility.HtmlEncode(projectName)}";
         var footer = $"<a href=\"https://{ratingHost}/project/{linkTarget}\">Подробности на сайте рейтинга</a>";
 
-        return string.Join("\n\n", greeting, achievement, footer);
+        return htmlPreparer.Prepare(string.Join("\n\n", greeting, achievement, footer));
     }
 }

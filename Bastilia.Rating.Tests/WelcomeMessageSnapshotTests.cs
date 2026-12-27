@@ -18,16 +18,16 @@ public class WelcomeMessageSnapshotTests : VerifyBase
             StatusHistory: [], HisProjects: [], Achievements: [],
             BirthDay: null, Telegram: null);
 
-        var message = new WelcomeMessageBuilder().BuildMessage(member, "rating.bastilia.ru");
+        var message = TelegramTestFactory.CreateWelcomeMessageBuilder().BuildMessage(member, "rating.bastilia.ru");
 
-        return Verify(message);
+        return Verify(message.Contents);
     }
 
     [Fact]
     public Task BuildMessage_UnknownMember_ProducesWelcomeWithoutLink()
     {
-        var message = new WelcomeMessageBuilder().BuildMessage(null, "rating.bastilia.ru");
+        var message = TelegramTestFactory.CreateWelcomeMessageBuilder().BuildMessage(null, "rating.bastilia.ru");
 
-        return Verify(message);
+        return Verify(message.Contents);
     }
 }

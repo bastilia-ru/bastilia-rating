@@ -163,7 +163,7 @@ public class TelegramUpdateHandlerTests : IDisposable
             BirthDay: null, Telegram: null);
 
     private static TelegramUpdateHandler CreateHandler(FakeTelegramServiceFactory factory, BastiliaMember? member)
-        => new(new FakeMemberRepository(member), factory, new WelcomeMessageBuilder(), Options.Create(HostNames), NullLogger<TelegramUpdateHandler>.Instance);
+        => new(new FakeMemberRepository(member), factory, TelegramTestFactory.CreateWelcomeMessageBuilder(), Options.Create(HostNames), NullLogger<TelegramUpdateHandler>.Instance);
 
     public void Dispose() => collector.Dispose();
 }
