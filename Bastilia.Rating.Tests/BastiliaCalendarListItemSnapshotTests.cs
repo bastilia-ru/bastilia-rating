@@ -45,7 +45,7 @@ public partial class BastiliaCalendarListItemSnapshotTests : VerifyBase
     }
 
     /// <summary>
-    /// Текст, как его видит пользователь: без тегов и всплывающих подсказок, ссылка — «[текст](адрес)».
+    /// Текст, как его видит пользователь: без тегов, ссылка — «[текст](адрес)», всплывающая подсказка — «{текст}» сразу за целью.
     /// </summary>
     private static async Task<string> RenderAsText(BastiliaCalendarItem item)
     {
@@ -61,14 +61,14 @@ public partial class BastiliaCalendarListItemSnapshotTests : VerifyBase
             return (await renderer.RenderComponentAsync<BastiliaCalendarListItem>(parameters)).ToHtmlString();
         });
 
-        html = TooltipPopup().Replace(html, "");
+        html = TooltipPopup().Replace(html, "{$1}");
         html = Link().Replace(html, "[$2]($1)");
         html = Tag().Replace(html, "");
         return WebUtility.HtmlDecode(Whitespace().Replace(html, " ").Trim());
     }
 
     // Вместе с пробелами вокруг: они внутри inline-block, на экране их нет, и слипшиеся слова они бы скрыли.
-    [GeneratedRegex("""\s*<span class="join-tooltip__popup".*?</span>\s*""", RegexOptions.Singleline)]
+    [GeneratedRegex("""\s*<span class="join-tooltip__popup"[^>]*>\s*(.*?)\s*</span>\s*""", RegexOptions.Singleline)]
     private static partial Regex TooltipPopup();
 
     [GeneratedRegex("""<a href="([^"]*)">(.*?)</a>""", RegexOptions.Singleline)]
