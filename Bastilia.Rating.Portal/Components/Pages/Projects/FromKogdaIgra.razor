@@ -1,4 +1,5 @@
 @page "/projects/from-kogda-igra"
+@using System.ComponentModel.DataAnnotations
 @using JoinRpg.Common.KogdaIgraClient
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IKogdaIgraApiClient KogdaIgraApiClient
@@ -10,21 +11,19 @@
 
 <AuthorizeView Roles="president" Context="authContext">
     <Authorized>
-        <EditForm FormName="FromKogdaIgraForm" Model="Model" OnValidSubmit="Submit">
-            <div>
-                <label>
-                    ID игры на КогдаИгре:
-                    <InputNumber @bind-Value="Model!.KogdaIgraId" class="form-control" />
-                </label>
-            </div>
+        <JoinEditForm FormName="FromKogdaIgraForm" Model="Model" OnValidSubmit="Submit" Static="true">
+            <DataAnnotationsValidator />
+            <JoinFormRowFor For="() => Model!.KogdaIgraId">
+                <JoinInputNumber @bind-Value="Model!.KogdaIgraId" />
+            </JoinFormRowFor>
             @if (error is not null)
             {
-                <JoinAlert Variation="VariationStyleEnum.Danger">@error</JoinAlert>
+                <JoinErrorMessage>@error</JoinErrorMessage>
             }
-            <div>
+            <JoinFormRow>
                 <JoinButton Submit Preset="ButtonPreset.Create" Label="Загрузить и создать проект" />
-            </div>
-        </EditForm>
+            </JoinFormRow>
+        </JoinEditForm>
     </Authorized>
     <NotAuthorized>
         <p>Доступ запрещён. Эта страница доступна только председателю.</p>
@@ -45,7 +44,7 @@
 
     private async Task Submit()
     {
-        var game = await KogdaIgraApiClient.GetGameInfo(Model!.KogdaIgraId);
+        var game = await KogdaIgraApiClient.GetGameInfo(Model!.KogdaIgraId!.Value);
         if (game is null)
         {
             error = $"Игра с id {Model.KogdaIgraId} не найдена на КогдаИгре";
@@ -57,6 +56,8 @@
 
     private class LookupViewModel
     {
-        public int KogdaIgraId { get; set; }
+        [Display(Name = "ID игры на КогдаИгре")]
+        [Required(ErrorMessage = "Укажите ID игры")]
+        public int? KogdaIgraId { get; set; }
     }
 }

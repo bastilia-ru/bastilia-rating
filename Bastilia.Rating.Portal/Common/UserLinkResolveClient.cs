@@ -62,5 +62,6 @@ internal static class UserLinkResolveRegistration
     public static IServiceCollection AddUserLinkResolver(this IServiceCollection services)
         => services
             .AddTransient<UserLinkParser>()
-            .AddTransient<IUserLinkResolveClient, UserLinkResolveClient>();
+            .AddTransient<IUserLinkResolveClient, UserLinkResolveClient>()
+            .AddTransient<UserLinkFormLoader>();
 }

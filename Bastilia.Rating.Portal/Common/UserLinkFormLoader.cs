@@ -1,0 +1,71 @@
+using Bastilia.Rating.Domain.DomainServices;
+using JoinRpg.Common.PrimitiveTypes;
+using JoinRpg.Common.WebComponents;
+
+namespace Bastilia.Rating.Portal.Common;
+
+/// <summary>
+/// Превращает строки из <see cref="JoinUserLinkEditor"/> в пользователей при сохранении формы.
+/// </summary>
+/// <remarks>
+/// Сначала проверяет все строки и только потом импортирует недостающих пользователей с joinrpg: если форму
+/// не сохранить из-за одной строки, остальные не оставят следов в базе. В отличие от <see cref="UserLoaderHelper"/>,
+/// никуда не уводит со страницы — ошибки показывает форма, введённое остаётся на месте.
+/// </remarks>
+internal class UserLinkFormLoader(
+    IUserLinkResolveClient resolveClient,
+    UserImportService userImportService,
+    ILogger<UserLinkFormLoader> logger)
+{
+    /// <summary>Пустые строки пропускает, повторы одного пользователя убирает.</summary>
+    public async Task<UserLinkFormResult> Load(IEnumerable<string> userLinks)
+    {
+        var userIds = new List<UserIdentification>();
+        var errors = new List<string>();
+
+        foreach (var link in userLinks.Select(link => link.Trim()).Where(link => link.Length > 0).Distinct())
+        {
+            await CollectErrors(link, errors, async () =>
+            {
+                var user = await resolveClient.ResolveUserLink(link);
+                userIds.Add(user.UserId ?? throw new InvalidOperationException("У найденного пользователя нет ID"));
+            });
+        }
+
+        userIds = [.. userIds.Distinct()];
+        if (errors.Count == 0)
+        {
+            foreach (var userId in userIds)
+            {
+                await CollectErrors(userId.Value.ToString(), errors, async () =>
+                    _ = await userImportService.ImportUser(userId)
+                        ?? throw new ServerProblemException($"Пользователь с ID {userId.Value} не найден."));
+            }
+        }
+
+        return errors.Count == 0 ? new UserLinkFormResult(userIds, []) : new UserLinkFormResult([], errors);
+    }
+
+    private async Task CollectErrors(string userLink, List<string> errors, Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        // У этих исключений текст написан для пользователя, см. UserLinkResolveClient.
+        catch (Exception exception) when (exception is FormatException or ServerProblemException)
+        {
+            errors.Add(exception.Message);
+        }
+        // Сбой связи или таймаут joinrpg.
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+        {
+            logger.LogWarning(exception, "Не удалось проверить пользователя при сохранении формы");
+            errors.Add($"Не удалось проверить пользователя «{userLink}»: joinrpg не отвечает. Попробуйте ещё раз.");
+        }
+    }
+}
+
+/// <param name="UserIds">Пользователи, которые точно есть в нашей базе. Пусто, если есть ошибки.</param>
+/// <param name="Errors">Тексты для пользователя, по одному на строку с ошибкой.</param>
+internal record UserLinkFormResult(IReadOnlyList<UserIdentification> UserIds, IReadOnlyList<string> Errors);

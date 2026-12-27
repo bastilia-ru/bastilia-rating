@@ -1,19 +1,30 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Bastilia.Rating.Domain;
 
 public enum ProjectType
 {
+    [Display(Name = "Мастерение игры")]
     MasteringGame,
+    [Display(Name = "Ролевой проект")]
     NearRpgProject,
+    [Display(Name = "Командный выезд")]
     TeamPlaying,
+    [Display(Name = "Внутрибастильский проект")]
     InternalProject,
+    [Display(Name = "Мероприятие на конвенте")]
     ActivityOnConvent,
 }
 
 public enum BrandType
 {
+    [Display(Name = "Бастилия и друзья")]
     Bastilia,
+    [Display(Name = "Поддерживаем проект")]
     PubliclySupported,
+    [Display(Name = "Поддерживается частным образом")]
     PrivatelySupported,
+    [Display(Name = "Просто отслеживаем")]
     JustTracked,
 }
 
