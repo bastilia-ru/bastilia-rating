@@ -1,53 +1,47 @@
 @using System.Globalization
-@using Bastilia.Rating.Portal.Client.Components.Achievements
-<Card Width="30em">
-    <Body>
-        <div class="row align-items-center g-2">
-            <div class="col-auto">
-                <img src="@AvatarUrl" class="rounded-circle" style="width: 80px; height: 80px" alt="Avatar" />
-            </div>
+<JoinPanel>
+    <div class="member-card">
+        <JoinAvatar Uri="AvatarUri" SizePx="80" class="member-card__avatar" />
 
-            <div class="col">
-                <h3 class="mb-0">
-                    <UserLink Model="Member.ToViewModel()" />
+        <div class="member-card__info">
+            <h3>
+                <JoinUserLink Model="Member.ToViewModel()" ShowIcon="false" />
+                <span class="member-card__rating">
                     @if (Member.ParticipateInRating)
                     {
-                        <strong class="h5">&nbsp;(+@Member.RatingValue / +@Member.HistoricalRatingValue)</strong>
+                        <text>(+@Member.RatingValue / +@Member.HistoricalRatingValue)</text>
                     }
                     else
                     {
-                        <Tooltip Title="Этот бастилец предпочитает не оценивать свой вклад бездушными цифрами">&nbsp;–</Tooltip>
+                        <JoinTooltip Title="Этот бастилец предпочитает не оценивать свой вклад бездушными цифрами">–</JoinTooltip>
                     }
-                </h3>
+                </span>
+            </h3>
 
-                @if (IsPresident)
+            <div class="member-card__details">
+                @if (Member.IsPresident)
                 {
-                    <text>&nbsp;</text>
-                    <span class="badge bg-warning text-dark">
+                    <JoinBadge Variation="VariationStyleEnum.Warning">
                         <JoinIcon Icon="JoinIconType.Award" /> Комендант до @Member.PresidentUntil!.Value.ToString(CultureInfo.GetCultureInfo("ru-RU"))
-                    </span>
+                    </JoinBadge>
                 }
                 else
                 {
                     <CurrentStatusBadge Status="Member.CurrentStatus" />
                 }
-                <small class="text-muted"> [<a href="https://joinrpg.ru/user/@UserId">JoinRpg</a>]</small>
+                <small class="bastilia-muted">[<a href="https://joinrpg.ru/user/@Member.JoinrpgUserId.Value">JoinRpg</a>]</small>
                 @if (Member.BirthDay is not null)
                 {
-                    <span> ДР: @Member.BirthDay.Value.ToString("dd MMMM")</span>
+                    <span class="member-card__birthday">ДР: @Member.BirthDay.Value.ToString("dd MMMM")</span>
                 }
             </div>
-
         </div>
-    </Body>
-</Card>
+    </div>
+</JoinPanel>
 
 @code {
     [Parameter, EditorRequired]
     public BastiliaMember Member { get; set; } = null!;
 
-    private string AvatarUrl => Member.AvatarUrl ?? "default-avatar.png";
-    private string Username => Member.UserName;
-    private int UserId => Member.JoinrpgUserId;
-    private bool IsPresident => Member.IsPresident;
+    private Uri AvatarUri => new(Member.AvatarUrl, UriKind.RelativeOrAbsolute);
 }

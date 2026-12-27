@@ -1,0 +1,56 @@
+.project-news-text {
+    margin: 0.5rem 0;
+    overflow-wrap: break-word;
+}
+
+    .project-news-text ::deep > :first-child {
+        margin-top: 0;
+    }
+
+    .project-news-text ::deep > :last-child {
+        margin-bottom: 0;
+    }
+
+    /* Заголовки внутри новости не крупнее названия проекта над ней */
+    .project-news-text ::deep h1 {
+        font-size: 1.5em;
+    }
+
+    .project-news-text ::deep h2 {
+        font-size: 1.3em;
+    }
+
+    .project-news-text ::deep h3 {
+        font-size: 1.15em;
+    }
+
+    .project-news-text ::deep :is(h4, h5) {
+        font-size: 1em;
+    }
+
+    .project-news-text ::deep blockquote {
+        margin: 0 0 0.75rem;
+        padding-left: 1rem;
+        border-left: 4px solid var(--join-table-border);
+        font-size: inherit;
+    }
+
+    /* Картинки, видео, таблицы и код не растягивают страницу на телефоне */
+    .project-news-text ::deep :is(img, iframe) {
+        max-width: 100%;
+    }
+
+    .project-news-text ::deep img {
+        height: auto;
+    }
+
+    .project-news-text ::deep :is(table, pre) {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    .project-news-text ::deep :is(th, td) {
+        padding: 0.25rem 0.5rem;
+        border: 1px solid var(--join-table-border);
+    }

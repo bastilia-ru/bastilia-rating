@@ -7,13 +7,13 @@
     [<a href="/calendar/@(Year - 1)">@(Year - 1)</a>] [@Year] [<a href="/calendar/@(Year + 1)">@(Year + 1)</a>]
 </p>
 
-<Card>
-    <Body>
+<JoinPanel>
+    <ChildContent>
     Добавь ссылку на календарь в своем любимом приложении: <a href="/api/calendar/ical">https://rating.bastilia.ru/api/calendar/ical</a>
     &nbsp;|&nbsp;
     <a href="/calendar/ical-help">Как добавить в Яндекс, Google или Outlook →</a>
-    </Body>
-</Card>
+    </ChildContent>
+</JoinPanel>
 
 @if (calendar is null)
 {
@@ -22,17 +22,17 @@
 }
 @foreach (var month in calendar)
 {
-    <Card>
+    <JoinPanel>
         <Header>@month.MonthName</Header>
-        <Body>
+        <ChildContent>
             <ul>
                 @foreach(var item in month.Items)
                 {
                     <li><BastiliaCalendarListItem Item="item" /></li>
                 }
             </ul>
-        </Body>
-    </Card>
+        </ChildContent>
+    </JoinPanel>
 }
 
 @code {

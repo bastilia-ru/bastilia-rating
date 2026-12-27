@@ -1,63 +1,63 @@
 @using Bastilia.Rating.Domain
 @using Microsoft.AspNetCore.Components.QuickGrid
 
-<QuickGrid Items="Projects" Class="table table-striped" Virtualize="false">
-    @if (Projects.Any(x => x.HasProblems))
-    {
-        <TemplateColumn Context="project" Title="" SortBy="GridSort<BastiliaProject>.ByAscending(p => p.HasProblems)">
-            <ProjectProblemsIcon Project="project" />
-        </TemplateColumn>
-    }
-    <TemplateColumn Context="project" Title="Название проекта" SortBy="@projectNameSort">
-        <ProjectLink Project="@project" />
-    </TemplateColumn>
-    @if (ShowYear)
-    {
-        <TemplateColumn Context="project" IsDefaultSortColumn="true" InitialSortDirection="SortDirection.Descending" SortBy="@projectEndSort">
-            @project.EndDate?.Year
-        </TemplateColumn>
-    }
-    <TemplateColumn Context="project" Title="Тип">
-        <ProjectTypeBadge Type="project.ProjectType" />
-    </TemplateColumn>
-    <TemplateColumn Context="project" Title="Бренд">
-        <BrandBadge Type="project.BrandType" />
-    </TemplateColumn>
-    @if (Projects.Any(x => x.HelpRequired))
-    {
-        <TemplateColumn Context="project" Title="Вписаться?" SortBy="GridSort<BastiliaProject>.ByAscending(p => p.HelpRequired)">
-           <HelpRequiredBadge Required="@project.HelpRequired" HowToHelp="@project.HowToHelp"/>
-        </TemplateColumn>
-    }
-    <TemplateColumn Context="project" Title="Глава/Координатор">
-        @foreach (var user in project.Coordinators)
+<div class="bastilia-table-scroll project-list">
+    <QuickGrid Items="Projects" Class="bastilia-table" Virtualize="false" QueryParameterNameOptions="new QueryParameterNameOptions(SortQueryPrefix)">
+        @if (Projects.Any(x => x.HasProblems))
         {
-            <text><UserLink Model="@user.ToViewModel()" /> &nbsp;</text>
+            <TemplateColumn Context="project" Title="Проблемы" Class="project-list__problems" SortBy="GridSort<BastiliaProject>.ByAscending(p => p.HasProblems)">
+                <ProjectProblemsIcon Project="project" />
+            </TemplateColumn>
         }
-    </TemplateColumn>
-    @if (ShowNews)
-    {
-        <TemplateColumn Context="project" Title="Новости" SortBy="@projectNewsSort">
-            @if (project.LastNewsDate is { } lastNewsDate)
+        <TemplateColumn Context="project" Title="Название проекта" Class="project-list__name" SortBy="@projectNameSort">
+            <ProjectLink Project="@project" />
+        </TemplateColumn>
+        @if (ShowYear)
+        {
+            <TemplateColumn Context="project" Title="Год" IsDefaultSortColumn="true" InitialSortDirection="SortDirection.Descending" SortBy="@projectEndSort">
+                @project.EndDate?.Year
+            </TemplateColumn>
+        }
+        <TemplateColumn Context="project" Title="Тип">
+            <ProjectTypeBadge Type="project.ProjectType" />
+        </TemplateColumn>
+        <TemplateColumn Context="project" Title="Бренд">
+            <BrandBadge Type="project.BrandType" />
+        </TemplateColumn>
+        @if (Projects.Any(x => x.HelpRequired))
+        {
+            <TemplateColumn Context="project" Title="Вписаться?" SortBy="GridSort<BastiliaProject>.ByAscending(p => p.HelpRequired)">
+               <HelpRequiredBadge Required="@project.HelpRequired" HowToHelp="@project.HowToHelp"/>
+            </TemplateColumn>
+        }
+        <TemplateColumn Context="project" Title="Глава/Координатор">
+            @foreach (var user in project.Coordinators)
             {
-                <a href="/project/@project.BastiliaProjectId.Value/news">@lastNewsDate.ToLocalTime().ToString("dd.MM.yyyy")</a>
-            }
-            else
-            {
-                <span class="text-muted">нет</span>
-            }
-            @if (AdminProjectIds?.Contains(project.BastiliaProjectId) == true)
-            {
-                <a href="/project/@project.BastiliaProjectId.Value/news" title="Написать новость" class="ms-1">
-                    <JoinIcon Icon="JoinIconType.Edit" />
-                </a>
+                <div><JoinUserLink Model="@user.ToViewModel()" /></div>
             }
         </TemplateColumn>
-    }
-    <TemplateColumn Context="project" Title="Ссылки">
-        <ProjectLinks Project="project" />
-    </TemplateColumn>
-</QuickGrid>
+        @if (ShowNews)
+        {
+            <TemplateColumn Context="project" Title="Новости" SortBy="@projectNewsSort">
+                @if (project.LastNewsDate is { } lastNewsDate)
+                {
+                    <a href="/project/@project.BastiliaProjectId.Value/news"><JoinEventTime Model="lastNewsDate" /></a>
+                }
+                else
+                {
+                    <span class="bastilia-muted">нет</span>
+                }
+                @if (AdminProjectIds?.Contains(project.BastiliaProjectId) == true)
+                {
+                    <JoinIconButton Preset="ButtonPreset.Edit" Href="@($"/project/{project.BastiliaProjectId.Value}/news")" Title="Написать новость" />
+                }
+            </TemplateColumn>
+        }
+        <TemplateColumn Context="project" Title="Ссылки">
+            <ProjectLinks Project="project" />
+        </TemplateColumn>
+    </QuickGrid>
+</div>
 
 @code {
     [Parameter, EditorRequired]
@@ -68,6 +68,13 @@
 
     [Parameter]
     public bool ShowNews { get; set; }
+
+    /// <summary>
+    /// Приставка к параметрам сортировки в адресе. Если на странице несколько списков, у каждого должна быть своя,
+    /// иначе они сортируются вместе.
+    /// </summary>
+    [Parameter]
+    public string SortQueryPrefix { get; set; } = "";
 
     [CascadingParameter]
     private HashSet<BastiliaProjectId>? AdminProjectIds { get; set; }

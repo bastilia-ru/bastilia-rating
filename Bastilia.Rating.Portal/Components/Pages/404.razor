@@ -1,10 +1,5 @@
-@* Pages/NotFound.razor *@
+@* Сюда ведут переходы из кода: проект или участник не найден. Страница задаёт код 404, а её содержимое
+   Blazor при таком коде отбрасывает: посетитель видит /Error/404, который подставляет UseHtmlStatusCodePages. *@
 @page "/404"
 
-<PageTitle>Не найдено</PageTitle>
-
-<div class="container text-center mt-5">
-    <h1 class="display-1">404</h1>
-    <p class="lead">Страница не найдена</p>
-    <JoinButton Link="/" Label="На главную" Style="VariationStyleEnum.Primary" />
-</div>
+<Error StatusCode="StatusCodes.Status404NotFound" />

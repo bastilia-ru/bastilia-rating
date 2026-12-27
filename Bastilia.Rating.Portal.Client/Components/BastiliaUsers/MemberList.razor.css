@@ -1,0 +1,6 @@
+/* На телефоне длинное имя переносится, чтобы остальные колонки были ближе */
+@media (max-width: 640px) {
+    .bastilia-table-scroll ::deep .join-user-link {
+        white-space: normal;
+    }
+}

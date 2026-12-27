@@ -22,26 +22,25 @@
 
 @if (sendErrorAlert is not null)
 {
-    <JoinAlert Variation="VariationStyleEnum.Danger">@sendErrorAlert</JoinAlert>
+    <JoinErrorMessage>@sendErrorAlert</JoinErrorMessage>
 }
 
 @if (isAdmin)
 {
-    <Card>
+    <JoinPanel>
         <Header>Опубликовать новость</Header>
-        <Body>
-            <EditForm FormName="PublishNewsForm" Model="NewsModel" OnValidSubmit="Publish">
+        <ChildContent>
+            <JoinEditForm FormName="PublishNewsForm" Model="newsModel" OnValidSubmit="Publish">
                 <DataAnnotationsValidator />
-                <div>
-                    <InputTextArea @bind-Value="NewsModel!.Text" class="form-control" rows="8" maxlength="3000" />
-                    <div class="text-muted small">@($"{NewsModel!.Text.Length}/3000")</div>
-                </div>
-                <div>
+                <JoinFormRowFor For="() => newsModel.Text">
+                    <JoinTextArea @bind-Value="newsModel.Text" Rows="8" MaxLength="NewsViewModel.MaxTextLength" ShowCounter="true" />
+                </JoinFormRowFor>
+                <JoinFormRow>
                     <JoinButton Submit Preset="ButtonPreset.Add" />
-                </div>
-            </EditForm>
-        </Body>
-    </Card>
+                </JoinFormRow>
+            </JoinEditForm>
+        </ChildContent>
+    </JoinPanel>
 }
 
 @if (newsList.Count == 0)
@@ -52,20 +51,17 @@ else
 {
     foreach (var news in newsList)
     {
-        <Card>
-            <Body>
-                <div class="text-muted small">@news.CreatedAt.ToLocalTime().ToString("g") — @news.AuthorName</div>
-                <div>@((MarkupString)newsHtmlRenderer.RenderMarkdownToTelegramHtml(news.Text).Contents)</div>
-                @if (news.SendStatus != NewsSendStatus.Sent && isAdmin)
+        <JoinPanel @key="news.Id">
+            <ProjectNewsText News="news" Text="newsHtmlRenderer.RenderMarkdownToSiteHtml(news.Text)" />
+            @if (news.SendStatus != NewsSendStatus.Sent && isAdmin)
+            {
+                @if (!string.IsNullOrWhiteSpace(news.TelegramError))
                 {
-                    @if (!string.IsNullOrWhiteSpace(news.TelegramError))
-                    {
-                        <JoinAlert Variation="VariationStyleEnum.Danger">Не удалось отправить в Telegram: @news.TelegramError</JoinAlert>
-                    }
-                    <JoinButton Preset="ButtonPreset.Publish" Label="Отправить в Telegram повторно" OnClick="args => Retry(news.Id, args)" />
+                    <JoinAlert Variation="VariationStyleEnum.Danger">Не удалось отправить в Telegram: @news.TelegramError</JoinAlert>
                 }
-            </Body>
-        </Card>
+                <JoinButton Preset="ButtonPreset.Publish" Label="Отправить в Telegram повторно" OnClick="args => Retry(news.Id, args)" />
+            }
+        </JoinPanel>
     }
 }
 
@@ -76,19 +72,11 @@ else
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    [SupplyParameterFromForm]
-    private NewsViewModel? NewsModel { get; set; }
-
+    private NewsViewModel newsModel = new();
     private BastiliaProjectWithDetails? project;
     private IReadOnlyCollection<Bastilia.Rating.Domain.ProjectNews> newsList = [];
     private bool isAdmin;
     private string? sendErrorAlert;
-
-    protected override void OnInitialized()
-    {
-        NewsModel ??= new NewsViewModel();
-        base.OnInitialized();
-    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -113,8 +101,8 @@ else
         sendErrorAlert = null;
         var authState = await AuthenticationStateTask!;
         var user = authState.User;
-        var result = await newsService.Publish(project!.BastiliaProjectId, user.GetJoinrpgUserId(), NewsModel!.Text);
-        NewsModel = new NewsViewModel();
+        var result = await newsService.Publish(project!.BastiliaProjectId, user.GetJoinrpgUserId(), newsModel.Text);
+        newsModel = new NewsViewModel();
         await ReloadNews();
         if (result.SendStatus == NewsSendStatus.Failed)
         {
@@ -147,7 +135,11 @@ else
 
     private class NewsViewModel
     {
-        [Required, StringLength(3000, MinimumLength = 1)]
+        public const int MaxTextLength = 3000;
+
+        [Display(Name = "Текст новости")]
+        [Required(ErrorMessage = "Напишите текст новости")]
+        [StringLength(MaxTextLength, ErrorMessage = "Новость не должна быть длиннее {1} символов")]
         public string Text { get; set; } = "";
     }
 }
