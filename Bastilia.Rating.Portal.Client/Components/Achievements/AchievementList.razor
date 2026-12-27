@@ -3,7 +3,7 @@
 @if(activePma.Count > 0)
 {
     <h2>Достижения</h2>
-    <div style="display: flex; flex-flow: row wrap">
+    <div class="bastilia-cards">
         @foreach (var pma in activePma.OrderByDescending(x => x.RatingValue))
         {
             <AchievementCard Achievement="pma" ShowAsProject="true" />
@@ -15,13 +15,13 @@
 {
     @if (activePma.Count > 0)
     {
-        <h2> Былые достижения</h2>
+        <h2>Былые достижения</h2>
     }
     else
     {
         <h2>Достижения</h2>
     }
-    <div style="display: flex; flex-flow: row wrap">
+    <div class="bastilia-cards">
         @foreach (var pma in expiredPma.OrderByDescending(x => x.RatingValue))
         {
             <AchievementCard Achievement="pma" ShowAsProject="true" />

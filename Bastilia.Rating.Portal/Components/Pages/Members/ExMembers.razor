@@ -14,24 +14,22 @@
 }
 else
 {
-    
-    <QuickGrid Items="members" Class="table table-striped" Virtualize="false">
-    <TemplateColumn Context="member" Title="Имя" SortBy="@(GridSort<MemberHistoryItem>.ByAscending(x => x.Since).ThenAscending(x => x.Until))" IsDefaultSortColumn="true">
-        @if (member.User.JoinrpgUserId > 0)
-            {
-                <UserLink Model="@member.User.ToViewModel()" />
-            }
-            else
-            {
-                @member.User.UserName
-            }
-        </TemplateColumn>
-    <PropertyColumn Property="@(m => m.Since.ToShortDateString())" Title="C" />
-    <PropertyColumn Property="@(m => m.Until == null ? null : m.Until.Value.ToShortDateString())" Title="По"/>
-   
-</QuickGrid>
-    
-   
+    <div class="bastilia-table-scroll">
+        <QuickGrid Items="members" Class="bastilia-table" Virtualize="false">
+            <TemplateColumn Context="member" Title="Имя" SortBy="@(GridSort<MemberHistoryItem>.ByAscending(x => x.Since).ThenAscending(x => x.Until))" IsDefaultSortColumn="true">
+                @if (member.User.JoinrpgUserId > 0)
+                {
+                    <JoinUserLink Model="@member.User.ToViewModel()" />
+                }
+                else
+                {
+                    @member.User.UserName
+                }
+            </TemplateColumn>
+            <PropertyColumn Property="@(m => m.Since.ToShortDateString())" Title="C" />
+            <PropertyColumn Property="@(m => m.Until == null ? null : m.Until.Value.ToShortDateString())" Title="По" />
+        </QuickGrid>
+    </div>
 }
 
 @* Добавить сюда колонки с тем, когда пришел и ушел*@

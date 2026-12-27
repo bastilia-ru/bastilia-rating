@@ -2,51 +2,53 @@
 @using Microsoft.AspNetCore.Components.QuickGrid
 @using System.Globalization
 
-<QuickGrid Items="members" Class="table table-striped" Virtualize="false">
-    <TemplateColumn Context="member" Title="Имя" SortBy="@usernameSort">
-        <UserLink Model="@member.ToViewModel()" />
-    </TemplateColumn>
-    <TemplateColumn Context="member" Title="Статус" SortBy="GridSort<BastiliaMember>.ByAscending(x => x.CurrentStatus)">
-        @if (member.IsPresident)
-        {
-            <span class="badge bg-warning text-dark">
-                <JoinIcon Icon="JoinIconType.Award" /> Комендант до @member.PresidentUntil!.Value.ToString(CultureInfo.GetCultureInfo("ru-RU"))
-            </span>
-        }
-        else
-        {
-            <CurrentStatusBadge Status="member.CurrentStatus" />
-        }
-    </TemplateColumn>
-    <TemplateColumn Context="member" Title="Рейтинг" SortBy="ratingSort" IsDefaultSortColumn="true" InitialSortDirection="SortDirection.Descending">
-        @if (member.ParticipateInRating)
-        {
-            @member.RatingValue
-        }
-        else
-        {
-            <Tooltip Title="Этот бастилец предпочитает не оценивать свой вклад бездушными цифрами">–</Tooltip>
-        }
-    </TemplateColumn>
-    <TemplateColumn Context="member" Title="Исторический" SortBy="historicalRatingSort">
-        @if (member.ParticipateInRating)
-        {
-            @member.HistoricalRatingValue
-        }
-        else
-        {
-            <Tooltip Title="Этот бастилец предпочитает не оценивать свой вклад бездушными цифрами">–</Tooltip>
-        }
-    </TemplateColumn>
-    @if (ShowBirthday)
-    {
-        <TemplateColumn Context="member" Title="ДР">
-            @member.BirthDay?.ToString("dd/MMM")
+<div class="bastilia-table-scroll">
+    <QuickGrid Items="members" Class="bastilia-table" Virtualize="false">
+        <TemplateColumn Context="member" Title="Имя" SortBy="@usernameSort">
+            <JoinUserLink Model="@member.ToViewModel()" />
         </TemplateColumn>
-    }
-</QuickGrid>
+        <TemplateColumn Context="member" Title="Статус" SortBy="GridSort<BastiliaMember>.ByAscending(x => x.CurrentStatus)">
+            @if (member.IsPresident)
+            {
+                <JoinBadge Variation="VariationStyleEnum.Warning">
+                    <JoinIcon Icon="JoinIconType.Award" /> Комендант до @member.PresidentUntil!.Value.ToString(CultureInfo.GetCultureInfo("ru-RU"))
+                </JoinBadge>
+            }
+            else
+            {
+                <CurrentStatusBadge Status="member.CurrentStatus" />
+            }
+        </TemplateColumn>
+        <TemplateColumn Context="member" Title="Рейтинг" SortBy="ratingSort" IsDefaultSortColumn="true" InitialSortDirection="SortDirection.Descending">
+            @if (member.ParticipateInRating)
+            {
+                @member.RatingValue
+            }
+            else
+            {
+                <JoinTooltip Title="Этот бастилец предпочитает не оценивать свой вклад бездушными цифрами">–</JoinTooltip>
+            }
+        </TemplateColumn>
+        <TemplateColumn Context="member" Title="Исторический" SortBy="historicalRatingSort">
+            @if (member.ParticipateInRating)
+            {
+                @member.HistoricalRatingValue
+            }
+            else
+            {
+                <JoinTooltip Title="Этот бастилец предпочитает не оценивать свой вклад бездушными цифрами">–</JoinTooltip>
+            }
+        </TemplateColumn>
+        @if (ShowBirthday)
+        {
+            <TemplateColumn Context="member" Title="ДР">
+                @member.BirthDay?.ToString("dd/MMM")
+            </TemplateColumn>
+        }
+    </QuickGrid>
+</div>
 
-        @code {
+@code {
     [Parameter, EditorRequired]
     public IReadOnlyCollection<BastiliaMember> Members { get; set; }
 
