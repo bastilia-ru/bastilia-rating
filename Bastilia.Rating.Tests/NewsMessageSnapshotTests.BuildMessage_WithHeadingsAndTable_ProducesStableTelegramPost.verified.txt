@@ -1,0 +1,17 @@
+﻿<b>Мой проект</b> #my-project
+
+<b>Открыт набор</b>
+
+Программа готова, приезжайте!
+
+<b>Как записаться: <a href="https://example.com/rules" target="_blank" rel="nofollow">правила</a></b>
+
+Напишите координатору.
+
+<b>День | Тема</b>
+Суббота | <strong>Допуски</strong>
+Воскресенье | Разбор &lt;полётов&gt;
+
+До встречи!
+
+— Имя Автора &#183; <a href="https://rating.bastilia.ru/project/my-project" target="_blank" rel="nofollow">rating.bastilia.ru/project/my-project</a>

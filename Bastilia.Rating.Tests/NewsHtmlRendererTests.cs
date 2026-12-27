@@ -115,4 +115,34 @@ public class NewsHtmlRendererTests
 
         result.ShouldBe("один\nдва");
     }
+
+    private const string Link = "<a href=\"https://example.com/\" target=\"_blank\" rel=\"nofollow\">набор</a>";
+
+    [Theory]
+    [InlineData("# Открыт набор", "<b>Открыт набор</b>")]
+    [InlineData("###### Открыт набор", "<b>Открыт набор</b>")]
+    [InlineData("Открыт набор\n===", "<b>Открыт набор</b>")]
+    [InlineData("до\n\n## Открыт набор\nпосле", "до\n\n<b>Открыт набор</b>\n\nпосле")]
+    [InlineData("# Открыт [набор](https://example.com)", "<b>Открыт " + Link + "</b>")]
+    [InlineData("# Открыт [**набор**](https://example.com)", "<b>Открыт " + Link + "</b>")]
+    [InlineData("# Открыт **большой** набор", "<b>Открыт большой набор</b>")]
+    [InlineData("# Открыт *большой* набор", "<b>Открыт <em>большой</em> набор</b>")]
+    [InlineData("# Мест < 5 & <b>всё</b>", "<b>Мест &lt; 5 &amp; &lt;b&gt;всё&lt;/b&gt;</b>")]
+    [InlineData("# набор {onclick=alert(1)}", "<b>набор</b>")]
+    [InlineData("# [клик](javascript:alert(1))", "<b>клик</b>")]
+    [InlineData("- # набор\n- два", "• <b>набор</b>\n• два")]
+    [InlineData("до\n\n#\n\nпосле", "до\n\nпосле")]
+    public void Heading_BecomesBoldParagraph(string markdown, string expected)
+        => Render(markdown).ShouldBe(expected);
+
+    [Theory]
+    [InlineData("| а | б |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |", "<b>а | б</b>\n1 | 2\n3 | 4")]
+    [InlineData("до\n\n| а | б |\n|---|---|\n| 1 | 2 |\n\nпосле", "до\n\n<b>а | б</b>\n1 | 2\n\nпосле")]
+    [InlineData("| **а** | б |\n|---|---|\n| **1** | [набор](https://example.com) |", "<b>а | б</b>\n<strong>1</strong> | " + Link)]
+    [InlineData("| а | б | в |\n|---|---|---|\n| 1 |  | 3 |", "<b>а | б | в</b>\n1 | – | 3")]
+    [InlineData("| | |\n|---|---|\n| 1 | 2 |", "1 | 2")] // таблица без шапки
+    [InlineData("| а |\n|---|\n| 5 < 6 & <i>7</i> |", "<b>а</b>\n5 &lt; 6 &amp; &lt;i&gt;7&lt;/i&gt;")]
+    [InlineData("+---+---+\n| а | - б |\n| в | - г |\n+---+---+", "а в | б г")] // ячейки из нескольких строк
+    public void Table_BecomesLinesOfText(string markdown, string expected)
+        => Render(markdown).ShouldBe(expected);
 }
