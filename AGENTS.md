@@ -188,7 +188,7 @@ PR принимает только человек — кнопкой в инте
 | `Bastilia.Rating.Migrator` | Консольное приложение для применения миграций при деплое |
 | `JoinRpg.Client` | HTTP-клиент для внешнего API JoinRPG (импорт пользователей) |
 | `JoinRpg.XGameApi.Contract` | DTO-контракты для XGame API JoinRPG |
-| `Bastilia.Rating.Tests` | xUnit-тесты с Shouldly; охватывают JSON round-trip для доменных моделей |
+| `Bastilia.Rating.Tests` | xUnit-тесты с Shouldly: доменная логика, тексты сообщений (Verify), страницы ошибок на настоящем конвейере портала (`WebApplicationFactory`, без базы) |
 
 ### Слои
 

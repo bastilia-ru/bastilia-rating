@@ -5,7 +5,7 @@
 @inject IBastiliaMemberRepository Repository
 
 <PageTitle>Активные пользователи — Telegram</PageTitle>
-<h3>Активные пользователи — Telegram</h3>
+<h1>Активные пользователи — Telegram</h1>
 
 @if (users is null)
 {
@@ -13,25 +13,29 @@
 }
 else
 {
-    <table class="table">
-        <thead>
-            <tr><th>Пользователь</th><th>Telegram</th><th>Chat ID</th></tr>
-        </thead>
-        <tbody>
-            @foreach (var user in users)
-            {
-                <tr>
-                    <td><UserLink Model="user.ToViewModel()" /></td>
-                    <td><TelegramLink Contact="user.Telegram" /></td>
-                    <td>@user.Telegram?.ChatId?.Value</td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <JoinItemsTable TItem="ActiveUserTelegramInfo" Items="users">
+        <TableHeader>
+            <th>Пользователь</th>
+            <th>Telegram</th>
+            <th>Chat ID</th>
+        </TableHeader>
+        <ItemTemplate Context="user">
+            <tr>
+                <td><JoinUserLink Model="user.ToViewModel()" /></td>
+                <td><JoinTelegramLink Contact="user.Telegram" /></td>
+                <td>@user.Telegram?.ChatId?.Value</td>
+            </tr>
+        </ItemTemplate>
+        <EmptyContent>
+            <tr>
+                <td colspan="3">Активных пользователей нет</td>
+            </tr>
+        </EmptyContent>
+    </JoinItemsTable>
 }
 
 @code {
-    private IReadOnlyCollection<ActiveUserTelegramInfo>? users;
+    private IReadOnlyList<ActiveUserTelegramInfo>? users;
 
-    protected override async Task OnInitializedAsync() => users = await Repository.GetActiveUsersWithTelegramAsync();
+    protected override async Task OnInitializedAsync() => users = [.. await Repository.GetActiveUsersWithTelegramAsync()];
 }
