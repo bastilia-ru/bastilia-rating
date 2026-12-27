@@ -1,0 +1,12 @@
+@* Дата, автор и текст новости — одинаково на странице проекта и на странице его новостей. *@
+<small class="bastilia-muted"><JoinEventTime Model="News.CreatedAt" /> — @News.AuthorName</small>
+<div class="project-news-text">@Text</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public Bastilia.Rating.Domain.ProjectNews News { get; set; } = null!;
+
+    /// <summary>Текст новости из <c>NewsHtmlRenderer.RenderMarkdownToSiteHtml</c>: уже санитизирован.</summary>
+    [Parameter, EditorRequired]
+    public MarkupString Text { get; set; }
+}
