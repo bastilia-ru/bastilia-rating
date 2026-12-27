@@ -22,8 +22,9 @@ public class ErrorPagesTests(ErrorPagesTests.PortalFactory factory) : IClassFixt
 {
     private const string BrowserAccept = "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8";
     private const string EnhancedNavigationAccept = "text/html; blazor-enhanced-nav=on";
-    private const string NotFoundTitle = "<h1>Страница не найдена</h1>";
-    private const string ForbiddenTitle = "<h1>Нет доступа</h1>";
+    // Без открывающего тега: Blazor добавляет в него атрибут изоляции стилей.
+    private const string NotFoundTitle = ">Страница не найдена</h1>";
+    private const string ForbiddenTitle = ">Нет доступа</h1>";
 
     [Theory]
     [InlineData("/no-such-page", BrowserAccept)]
@@ -34,8 +35,12 @@ public class ErrorPagesTests(ErrorPagesTests.PortalFactory factory) : IClassFixt
         => await ShouldBePage(await Get(path, accept), HttpStatusCode.NotFound, NotFoundTitle);
 
     [Fact]
-    public async Task PostToUnknownAddress_ShowsErrorPage()
-        => await ShouldBePage(await Send(HttpMethod.Post, "/no-such-page", BrowserAccept), HttpStatusCode.MethodNotAllowed, "<h1>Ошибка</h1>");
+    public async Task PostToUnknownAddress_ShowsNotFoundPage()
+        => await ShouldBePage(await Send(HttpMethod.Post, "/no-such-page", BrowserAccept), HttpStatusCode.NotFound, NotFoundTitle);
+
+    [Fact]
+    public async Task UnknownAddress_ShowsNotFoundPageToLoggedInUser()
+        => await ShouldBePage(await Get("/no-such-page", BrowserAccept, await LogIn()), HttpStatusCode.NotFound, NotFoundTitle);
 
     [Fact]
     public async Task UnknownProject_LeadsToNotFoundPage()
@@ -178,6 +183,8 @@ public class ErrorPagesTests(ErrorPagesTests.PortalFactory factory) : IClassFixt
             builder.UseEnvironment(Environments.Production);
             builder.UseSetting("ConnectionStrings:BastiliaRating", "Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none;Timeout=1");
             builder.UseSetting("Telegram:WebhookSecret", "secret");
+            // Запасной маршрут статики на любой адрес есть только в неопубликованной сборке, на проде его нет.
+            builder.UseSetting("DisableStaticAssetNotFoundRuntimeFallback", "true");
             builder.ConfigureTestServices(services =>
             {
                 foreach (var service in services
