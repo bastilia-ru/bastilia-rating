@@ -45,6 +45,17 @@ public partial class NewsMessageBuilder(NewsHtmlRenderer htmlRenderer, ITelegram
             // остаётся сокращение всего сообщения финальным Prepare.
             return body;
         }
+        var truncated = PrepareWithLimit(body, limit);
+
+        // Если срез пришёлся внутрь цитаты или кода, «...» стоит после закрывающего тега, и финальный
+        // Prepare отделит его пустой строкой. Тогда оставляем под неё место.
+        return VisibleLength(htmlPreparer.Prepare(truncated).Contents) > limit
+            ? PrepareWithLimit(body, limit - Separator.Length)
+            : truncated;
+    }
+
+    private string PrepareWithLimit(string body, int limit)
+    {
         var padding = new string('x', TelegramMessageLimit - limit - Separator.Length);
         var prepared = htmlPreparer.Prepare($"<p>{padding}</p>{body}").Contents;
         return prepared.StartsWith(padding, StringComparison.Ordinal) ? prepared[padding.Length..].TrimStart('\n') : body;

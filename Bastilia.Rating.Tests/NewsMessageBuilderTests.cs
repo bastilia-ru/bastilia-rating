@@ -102,6 +102,22 @@ public class NewsMessageBuilderTests
         over.ShouldEndWith("..." + ExpectedFooter);
     }
 
+    [Theory]
+    [InlineData("> ", "")]
+    [InlineData("```\n", "\n```")]
+    [InlineData("- > ", "")]
+    public void LongNews_CutInsideBlock_KeepsFooter(string prefix, string suffix)
+    {
+        // «...» после </blockquote> или </pre> финальный Prepare отделяет пустой строкой —
+        // это не должно вытеснять footer за лимит.
+        var text = prefix + new string('a', 5000) + suffix;
+
+        var message = TelegramTestFactory.CreateMessageBuilder().BuildMessage(CreateNews(text: text), "Мой проект", "my-project", "rating.bastilia.ru").Contents;
+
+        message.ShouldEndWith("..." + ExpectedFooter);
+        Utf16VisibleLength(message).ShouldBeInRange(4090, NewsMessageBuilder.TelegramMessageLimit);
+    }
+
     [Fact]
     public void Preparer_CountsLimitInUtf16()
     {
