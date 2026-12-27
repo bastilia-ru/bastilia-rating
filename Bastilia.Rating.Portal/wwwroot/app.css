@@ -1,24 +1,73 @@
-html, body {
-    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+/*
+ * Общие стили сайта. Работают и с Bootstrap, и с базовым слоем JoinRpg.Common.WebComponents
+ * (см. UiStylesOptions). Цвета — переменные палитры пакета (css/variations.css).
+ *
+ * Классы для страниц — то, чего нет среди компонентов пакета:
+ *   bastilia-muted        — приглушённый второстепенный текст: дата, пояснение, подпись.
+ *                           Мельче — вместе с <small>: <small class="bastilia-muted">…</small>.
+ *   bastilia-cards        — ряд карточек с переносом: <div class="bastilia-cards"> вокруг JoinPanel
+ *                           и других карточек. Карточки шириной до 28rem, в ряду одной высоты;
+ *                           отступы между ними задаёт ряд, поэтому margin из style у карточек
+ *                           нужно убрать, иначе отступы сложатся.
+ *   bastilia-table        — полосатая таблица во всю ширину: <QuickGrid Class="bastilia-table">
+ *                           или обычный <table class="bastilia-table">.
+ *   bastilia-table-scroll — обёртка вокруг широкой таблицы: на телефоне прокручивается она,
+ *                           а не вся страница.
+ */
+
+.bastilia-muted {
+    color: var(--join-text-secondary);
 }
 
-a, .btn-link {
-    color: #006bb7;
+.bastilia-cards {
+    display: flex;
+    flex-flow: row wrap;
+    gap: 1rem;
+    margin-bottom: 1rem;
 }
 
-.btn-primary {
-    color: #fff;
-    background-color: #1b6ec2;
-    border-color: #1861ac;
+    .bastilia-cards > * {
+        flex: 0 1 28rem;
+        min-width: 0;
+        margin: 0;
+    }
+
+.bastilia-table {
+    width: 100%;
+    margin-bottom: 1rem;
+    border-collapse: collapse;
+    vertical-align: top;
 }
 
-.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+    .bastilia-table > thead {
+        vertical-align: bottom;
+    }
+
+    .bastilia-table > tbody {
+        vertical-align: inherit;
+    }
+
+    /* У QuickGrid отступы ячеек с данными задаёт его собственная тема, она сильнее. */
+    .bastilia-table > * > tr > :is(th, td) {
+        padding: 0.5rem;
+        border-bottom: 1px solid var(--join-table-border);
+    }
+
+    /* Боковой отступ заголовка у QuickGrid уже есть внутри ячейки. */
+    .bastilia-table.quickgrid > thead > tr > th {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .bastilia-table > tbody > tr:nth-of-type(odd) {
+        background-color: var(--join-table-row-hover-bg);
+    }
+
+.bastilia-table-scroll {
+    overflow-x: auto;
 }
 
-.content {
-    padding-top: 1.1rem;
-}
+/* Blazor: фокус на заголовке после перехода, проверка форм, граница ошибок */
 
 h1:focus {
     outline: none;
@@ -43,18 +92,5 @@ h1:focus {
 }
 
     .blazor-error-boundary::after {
-        content: "An error has occurred."
+        content: "Произошла ошибка."
     }
-
-.darker-border-checkbox.form-check-input {
-    border-color: #929292;
-}
-
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-    color: var(--bs-secondary-color);
-    text-align: end;
-}
-
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-    text-align: start;
-}

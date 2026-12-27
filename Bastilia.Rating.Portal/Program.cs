@@ -39,6 +39,7 @@ builder.Services.AddRatingDal(builder.Configuration, builder.Environment);
 builder.Services.AddBastiliaJobs();
 builder.Services.AddDatabaseHealthCheck(builder.Configuration);
 builder.Services.AddLocalization();
+builder.Services.AddUiStyles();
 
 builder.Services.AddOptions<JoinConnectOptions>().BindConfiguration("JoinConnectOptions");
 builder.Services.AddOptions<KogdaIgraOptions>().BindConfiguration("KogdaIgra");

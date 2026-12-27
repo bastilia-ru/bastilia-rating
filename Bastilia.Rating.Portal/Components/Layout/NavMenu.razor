@@ -1,44 +1,44 @@
 @using Microsoft.AspNetCore.Components.Authorization
 
-<div class="top-row ps-3 navbar navbar-dark">
-    <div class="container-fluid" onclick="document.querySelector('.navbar-toggler').click()">
-        <a href="/">
-            <img src="https://bastilia.ru/brandbook/bastilia_logo_thumb.png" />
-        </a>
-    </div>
+<div class="menu-header">
+    <a class="menu-logo" href="/">
+        <img src="https://bastilia.ru/brandbook/bastilia_logo_thumb.png" alt="Бастилия" />
+    </a>
+    @* На телефоне меню открывает и пустое место шапки, не только кнопка. *@
+    <label class="menu-toggle-area" for="menu-toggle"></label>
 </div>
 
-<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+<input type="checkbox" id="menu-toggle" class="menu-toggle" aria-label="Меню" title="Меню" />
 
-<div class="nav-scrollable" >
-    <nav class="nav flex-column">
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="members" Match="NavLinkMatch.All">
+<div class="menu-body">
+    <nav>
+        <div class="menu-item">
+            <NavLink class="menu-link" href="members" Match="NavLinkMatch.All">
                 <JoinIcon Icon="JoinIconType.Home" /> Узники
             </NavLink>
         </div>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="projects">
+        <div class="menu-item">
+            <NavLink class="menu-link" href="projects">
                 <JoinIcon Icon="JoinIconType.Project" /> Проекты
             </NavLink>
         </div>
 
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="about">
+        <div class="menu-item">
+            <NavLink class="menu-link" href="about">
                 <JoinIcon Icon="JoinIconType.List" /> О #Бастилии
             </NavLink>
         </div>
-        <div class="nav-item px-3">
-            <NavLink class="nav-link" href="calendar">
+        <div class="menu-item">
+            <NavLink class="menu-link" href="calendar">
                 <JoinIcon Icon="JoinIconType.Calendar" /> Календарь
             </NavLink>
         </div>
 
         @if (AdminProjectIds is { Count: > 0 })
         {
-            <div class="nav-item px-3">
-                <NavLink class="nav-link" href="admin">
+            <div class="menu-item">
+                <NavLink class="menu-link" href="admin">
                     <JoinIcon Icon="JoinIconType.Setup" /> Админка
                 </NavLink>
             </div>
@@ -46,7 +46,7 @@
 
         <AuthorizeView>
             <Authorized>
-                <div class="nav-item px-3 auth-block">
+                <div class="menu-item auth-block">
                     @{
                         var avatar = context.User.FindFirst("avatar")?.Value;
                         var name = context.User.Identity?.Name;
@@ -55,12 +55,12 @@
                     {
                         <img class="user-avatar" src="@avatar" alt="@name" />
                     }
-                    <a class="nav-link" href="logout" data-enhance-nav="false">Выйти</a>
+                    <a class="menu-link" href="logout" data-enhance-nav="false">Выйти</a>
                 </div>
             </Authorized>
             <NotAuthorized>
-                <div class="nav-item px-3">
-                    <a class="nav-link" href="login" data-enhance-nav="false">Войти</a>
+                <div class="menu-item">
+                    <a class="menu-link" href="login" data-enhance-nav="false">Войти</a>
                 </div>
             </NotAuthorized>
         </AuthorizeView>
@@ -71,4 +71,3 @@
     [CascadingParameter]
     private HashSet<BastiliaProjectId>? AdminProjectIds { get; set; }
 }
-
