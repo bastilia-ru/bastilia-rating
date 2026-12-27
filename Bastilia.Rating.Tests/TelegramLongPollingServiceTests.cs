@@ -187,8 +187,8 @@ public class TelegramLongPollingServiceTests
         public FakeTelegramBotApi()
             => SenderFactory.Sender.OnSend = message =>
             {
-                Calls.Add($"send:{message.ChatId.Value}");
-                CapturedChatIds.Add(message.ChatId);
+                Calls.Add($"send:{message.Target.ChatId.Value}");
+                CapturedChatIds.Add(message.Target.ChatId);
             };
 
         public FakeTelegramServiceFactory SenderFactory { get; } = new();

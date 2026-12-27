@@ -29,7 +29,7 @@ public class TelegramUpdateHandlerTests : IDisposable
 
         factory.RequestedBotKeys.ShouldHaveSingleItem().ShouldBeNull();
         var message = factory.Sender.Messages.ShouldHaveSingleItem();
-        message.ChatId.ShouldBe(new TelegramChatId(123));
+        message.Target.ChatId.ShouldBe(new TelegramChatId(123));
         message.Format.ShouldBe(TelegramTextFormat.Html);
         message.DisableLinkPreview.ShouldBeTrue();
         message.Text.ShouldContain("https://rating.bastilia.ru/member/leo");
@@ -50,7 +50,7 @@ public class TelegramUpdateHandlerTests : IDisposable
         await handler.HandleStartCommandAsync(CreateStartUpdate(999));
 
         var message = factory.Sender.Messages.ShouldHaveSingleItem();
-        message.ChatId.ShouldBe(new TelegramChatId(999));
+        message.Target.ChatId.ShouldBe(new TelegramChatId(999));
         message.Text.ShouldNotContain("/member/");
 
         AssertWelcomeSendRecorded("success");

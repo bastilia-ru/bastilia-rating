@@ -57,7 +57,7 @@ public class TelegramWebhookEndpointsTests : IDisposable
             CreateStartUpdate(123), CreateHandler(factory), Options.Create(OptionsWithSecret), httpContext, CancellationToken.None);
 
         result.ShouldBeOfType<Microsoft.AspNetCore.Http.HttpResults.Ok>();
-        factory.Sender.Messages.ShouldHaveSingleItem().ChatId.ShouldBe(new TelegramChatId(123));
+        factory.Sender.Messages.ShouldHaveSingleItem().Target.ChatId.ShouldBe(new TelegramChatId(123));
 
         collector.Measurements.ShouldContain(m => m.Instrument == "telegram.webhooks"
             && Equals(m.Tags.GetValueOrDefault("result"), "processed")

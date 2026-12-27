@@ -128,7 +128,7 @@ public class TelegramNewsSenderTests : IDisposable
         result.ErrorMessage.ShouldBeNull();
         factory.RequestedBotKeys.ShouldHaveSingleItem().ShouldBeNull();
         var message = factory.Sender.Messages.ShouldHaveSingleItem();
-        message.ChatId.ShouldBe(new TelegramChatId(100));
+        message.Target.ChatId.ShouldBe(new TelegramChatId(100));
         message.Format.ShouldBe(TelegramTextFormat.Html);
         message.DisableLinkPreview.ShouldBeTrue();
         message.Text.ShouldContain("<b>");
