@@ -14,12 +14,11 @@
 }
 else
 {
-    
-    <div style="display: flex; flex-flow: row wrap">
-    @foreach (var member in members)
-    {
-        <BastiliaMemberCard Member="member"></BastiliaMemberCard>
-    }
+    <div class="bastilia-cards">
+        @foreach (var member in members)
+        {
+            <BastiliaMemberCard Member="member" />
+        }
     </div>
 }
 

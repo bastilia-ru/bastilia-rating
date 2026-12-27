@@ -1,0 +1,40 @@
+.achievement-card {
+    overflow-wrap: anywhere;
+}
+
+    /* Длинное имя переносится, а не вылезает из карточки */
+    .achievement-card ::deep .join-user-link {
+        white-space: normal;
+    }
+
+    .achievement-card p {
+        margin: 1rem 0;
+    }
+
+.achievement-card__header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+    .achievement-card__header ::deep .achievement-card__avatar {
+        flex: none;
+    }
+
+.achievement-card__title {
+    min-width: 0;
+}
+
+    .achievement-card__title h4 {
+        margin: 0 0 0.25rem;
+        font-size: 1.125rem;
+    }
+
+.achievement-card__rating {
+    white-space: nowrap;
+}
+
+.achievement-card__details {
+    font-size: 0.75rem;
+    text-align: right;
+}
