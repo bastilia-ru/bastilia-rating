@@ -6,7 +6,7 @@
 *@
 @inject IJSRuntime jsRuntime
 
-<textarea @ref="textArea" id="@inputId" class="join-input long-text-input" rows="4" value="@InitialValue"></textarea>
+<textarea @ref="textArea" id="@inputId" class="join-input long-text-input" rows="4" value="@initialText"></textarea>
 
 @code {
     private const long MaxBytes = 1024 * 1024;
@@ -20,22 +20,34 @@
 
     private ElementReference textArea;
     private string? inputId;
+    private string initialText = "";
+
+    // Запоминаем один раз: если страница перечитает проект, несохранённая правка не затрётся.
+    protected override void OnInitialized() => initialText = InitialValue;
 
     protected override void OnParametersSet() => inputId = LabelTarget?.Claim(this);
 
-    /// <summary>Текст из поля; <c>null</c>, если он длиннее мегабайта.</summary>
-    public async Task<string?> ReadText()
+    /// <summary>Текст из поля.</summary>
+    /// <exception cref="InvalidOperationException">Прочитать не удалось; сообщение — для пользователя.</exception>
+    public async Task<string> ReadText()
     {
-        await using var module = await jsRuntime.InvokeAsync<IJSObjectReference>("import",
-            $"./{Assets["Components/Pages/ProjectManage/LongTextInput.razor.js"]}");
-        await using var text = await module.InvokeAsync<IJSStreamReference>("readText", textArea);
-        if (text.Length > MaxBytes)
+        try
         {
-            return null;
-        }
+            await using var module = await jsRuntime.InvokeAsync<IJSObjectReference>("import",
+                $"./{Assets["Components/Pages/ProjectManage/LongTextInput.razor.js"]}");
+            await using var text = await module.InvokeAsync<IJSStreamReference>("readText", textArea);
+            if (text.Length > MaxBytes)
+            {
+                throw new InvalidOperationException("Описание слишком длинное, сократите его");
+            }
 
-        await using var stream = await text.OpenReadStreamAsync(MaxBytes);
-        using var reader = new StreamReader(stream);
-        return (await reader.ReadToEndAsync())[..^1];
+            await using var stream = await text.OpenReadStreamAsync(MaxBytes);
+            using var reader = new StreamReader(stream);
+            return (await reader.ReadToEndAsync())[..^1];
+        }
+        catch (JSException exception)
+        {
+            throw new InvalidOperationException("Не удалось прочитать описание, попробуйте сохранить ещё раз", exception);
+        }
     }
 }

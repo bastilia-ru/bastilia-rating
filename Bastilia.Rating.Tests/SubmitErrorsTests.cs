@@ -16,11 +16,11 @@ public class SubmitErrorsTests
     }
 
     [Fact]
-    public void NextSubmit_NotBlockedByPreviousError()
+    public async Task NextSubmit_NotBlockedByPreviousError()
     {
         new SubmitErrors(editContext).Show(nameof(Model.Users), ["не найден"]);
 
-        editContext.Validate().ShouldBeTrue();
+        (await editContext.ValidateAsync()).ShouldBeTrue();
     }
 
     [Fact]

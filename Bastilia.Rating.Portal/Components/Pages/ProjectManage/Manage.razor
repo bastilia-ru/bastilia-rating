@@ -41,7 +41,7 @@
                 <JoinEditForm FormName="AddAchievementForm" EditContext="addContext" OnValidSubmit="Add">
                     <DataAnnotationsValidator />
                     <JoinFormRowFor For="() => addModel.Users">
-                        <JoinUserLinkEditor Multiple="true" @bind-Values="addModel.Users" Required="true" />
+                        <UserLinksInput @bind-Values="addModel.Users" Required="true" />
                     </JoinFormRowFor>
                     <JoinFormRowFor For="() => addModel.TemplateId">
                         <JoinTypedSelector TKey="int" TItem="AchievementTemplate"
@@ -105,7 +105,7 @@
 
 @code {
     internal const string UserLinksDescription =
-        "ID пользователя, короткий ник из адресной строки (1 или leotsarev) или ссылка на профиль в джойне или тут. Каждого — в отдельной строке";
+        "ID пользователя, короткий ник из адресной строки (1 или leotsarev) или ссылка на профиль в джойне или тут. Каждого — в отдельной строке, можно вставить сразу список";
 
     [Parameter]
     public string? ProjectId { get; set; }

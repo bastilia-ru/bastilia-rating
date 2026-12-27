@@ -8,7 +8,7 @@
     <ChildContent>
         <JoinEditForm FormName="EditCoordinatorsForm" EditContext="editContext" OnValidSubmit="Submit">
             <JoinFormRowFor For="() => model.Coordinators">
-                <JoinUserLinkEditor Multiple="true" @bind-Values="model.Coordinators" />
+                <UserLinksInput @bind-Values="model.Coordinators" />
             </JoinFormRowFor>
             @if (IsActive)
             {
