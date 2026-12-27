@@ -1,0 +1,32 @@
+﻿<h1>Открыт набор</h1>
+<p>Программа готова. <strong>Главное:</strong></p>
+<ul>
+<li>лекции;</li>
+<li>мастерская <em>по допускам</em>.</li>
+</ul>
+<h2>Как записаться</h2>
+<ol>
+<li>Прочитать <a href="https://example.com/rules" target="_blank" rel="nofollow">правила</a>.</li>
+<li>Написать координатору.</li>
+</ol>
+<blockquote>
+<p>Спасибо всем!</p>
+</blockquote>
+<p>Задания лежат в <code>tasks</code>, <s>в декабре</s> в январе.</p>
+<table>
+<thead>
+<tr>
+<th>День</th>
+<th>Тема</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Суббота</td>
+<td>Допуски</td>
+</tr>
+</tbody>
+</table>
+<pre><code>строка 1
+  строка 2
+</code></pre>

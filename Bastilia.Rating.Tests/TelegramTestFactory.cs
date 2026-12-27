@@ -1,5 +1,7 @@
 using Bastilia.Rating.Portal.Common.Telegram;
 using JoinRpg.Common.Telegram;
+using JoinRpg.Common.WebInfrastructure;
+using JoinRpg.Common.WebInfrastructure.HtmlSanitize;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -19,7 +21,11 @@ internal static class TelegramTestFactory
         return services.BuildServiceProvider().GetRequiredService<ITelegramHtmlPreparer>();
     }
 
-    public static NewsHtmlRenderer CreateHtmlRenderer() => new(CreateHtmlPreparer());
+    public static NewsHtmlRenderer CreateHtmlRenderer() => new(CreateHtmlPreparer(), CreateSiteSanitizer());
+
+    /// <summary>Настоящий санитайзер из JoinRpg.Common.WebInfrastructure, тот же, что на сайте.</summary>
+    private static IJoinSimpleHtmlSanitizer CreateSiteSanitizer()
+        => new ServiceCollection().AddJoinHtmlSanitizers().BuildServiceProvider().GetRequiredService<IJoinSimpleHtmlSanitizer>();
 
     public static NewsMessageBuilder CreateMessageBuilder() => new(CreateHtmlRenderer(), CreateHtmlPreparer());
 

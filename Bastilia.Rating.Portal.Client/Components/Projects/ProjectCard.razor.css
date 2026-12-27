@@ -1,0 +1,33 @@
+.project-card {
+    display: flex;
+    flex-flow: row wrap;
+    gap: 0.5rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.project-card__icon {
+    flex: none;
+}
+
+.project-card__info {
+    flex: 1 1 14rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+    .project-card__info h3 {
+        margin: 0 0 0.5rem;
+    }
+
+    /* Длинное имя переносится, а не вылезает из карточки */
+    .project-card__info ::deep .join-user-link {
+        white-space: normal;
+    }
+
+.project-card__row {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+    margin-bottom: 0.25rem;
+}
