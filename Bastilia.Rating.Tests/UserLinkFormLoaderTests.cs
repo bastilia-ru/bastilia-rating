@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Bastilia.Rating.Domain.DomainServices;
 using Bastilia.Rating.Portal.Common;
 using JoinRpg.Client;
@@ -61,14 +62,14 @@ public class UserLinkFormLoaderTests : VerifyBase
         var result = await loader.Load(["42"]);
 
         result.UserIds.ShouldBeEmpty();
-        result.Errors.Count.ShouldBe(1);
+        result.Errors.ShouldBe(["Не удалось проверить пользователя «42»: joinrpg не отвечает. Попробуйте ещё раз."]);
         db.AddedUserIds.ShouldBeEmpty();
     }
 
     [Fact]
     public async Task ErrorMessages_AreStable()
     {
-        var result = await CreateLoader(existingMember: null).Load(["https://vk.com/id1", "unknown", "500", "timeout"]);
+        var result = await CreateLoader(existingMember: null).Load(["https://vk.com/id1", "unknown", "500", "timeout", "html"]);
 
         await Verify(result.Errors);
     }
@@ -100,6 +101,7 @@ public class UserLinkFormLoaderTests : VerifyBase
                 "unknown" => throw new ServerProblemException("Пользователь «unknown» не найден."),
                 "500" => throw new HttpRequestException("Internal Server Error"),
                 "timeout" => throw new TaskCanceledException(),
+                "html" => throw new JsonException("'<' is an invalid start of a value"),
                 _ => throw new FormatException($"Не удалось разобрать ссылку «{userLink}»."),
             };
         }

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Bastilia.Rating.Domain.DomainServices;
 using JoinRpg.Common.PrimitiveTypes;
 using JoinRpg.Common.WebComponents;
@@ -39,7 +40,7 @@ internal class UserLinkFormLoader(
             {
                 await CollectErrors(userId.Value.ToString(), errors, async () =>
                     _ = await userImportService.ImportUser(userId)
-                        ?? throw new ServerProblemException($"Пользователь с ID {userId.Value} не найден."));
+                        ?? throw new HttpRequestException("joinrpg вернул пустой ответ о пользователе"));
             }
         }
 
@@ -57,8 +58,8 @@ internal class UserLinkFormLoader(
         {
             errors.Add(exception.Message);
         }
-        // Сбой связи или таймаут joinrpg.
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+        // Сбой связи, таймаут joinrpg или страница с ошибкой вместо JSON.
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)
         {
             logger.LogWarning(exception, "Не удалось проверить пользователя при сохранении формы");
             errors.Add($"Не удалось проверить пользователя «{userLink}»: joinrpg не отвечает. Попробуйте ещё раз.");

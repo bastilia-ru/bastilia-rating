@@ -56,7 +56,9 @@
                 <JoinCheckbox @bind-Value="Model!.AlreadyCompleted" />
             </JoinFormRowFor>
             <JoinFormRowFor For="() => Model!.ProjectDescription">
-                <JoinTextArea @bind-Value="Model!.ProjectDescription" />
+                @* SignalR не принимает сообщения больше 32 КБ, а текст Blazor присылает в нём дважды. С запасом:
+                   если лимит превысить, соединение оборвётся и проект сохранится без описания. *@
+                <JoinTextArea @bind-Value="Model!.ProjectDescription" MaxLength="5000" ShowCounter="true" />
             </JoinFormRowFor>
             <JoinFormRow>
                 <JoinButton Submit Preset="ButtonPreset.Create" Label="Создать проект" />
