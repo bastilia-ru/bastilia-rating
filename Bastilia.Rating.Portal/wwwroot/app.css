@@ -7,7 +7,8 @@
  *                           Мельче — вместе с <small>: <small class="bastilia-muted">…</small>.
  *   bastilia-cards        — ряд карточек с переносом: <div class="bastilia-cards"> вокруг JoinPanel
  *                           и других карточек. Карточки шириной до 28rem, в ряду одной высоты;
- *                           отступы между ними задаёт ряд, свои margin у карточек не нужны.
+ *                           отступы между ними задаёт ряд, поэтому margin из style у карточек
+ *                           нужно убрать, иначе отступы сложатся.
  *   bastilia-table        — полосатая таблица во всю ширину: <QuickGrid Class="bastilia-table">
  *                           или обычный <table class="bastilia-table">.
  *   bastilia-table-scroll — обёртка вокруг широкой таблицы: на телефоне прокручивается она,
@@ -42,10 +43,20 @@
         vertical-align: bottom;
     }
 
-    /* У QuickGrid отступы ячеек задаёт его собственная тема. */
+    .bastilia-table > tbody {
+        vertical-align: inherit;
+    }
+
+    /* У QuickGrid отступы ячеек с данными задаёт его собственная тема, она сильнее. */
     .bastilia-table > * > tr > :is(th, td) {
         padding: 0.5rem;
         border-bottom: 1px solid var(--join-table-border);
+    }
+
+    /* Боковой отступ заголовка у QuickGrid уже есть внутри ячейки. */
+    .bastilia-table.quickgrid > thead > tr > th {
+        padding-left: 0;
+        padding-right: 0;
     }
 
     .bastilia-table > tbody > tr:nth-of-type(odd) {

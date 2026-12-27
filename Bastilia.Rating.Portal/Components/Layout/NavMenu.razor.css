@@ -116,6 +116,13 @@
     object-fit: cover;
 }
 
+@media (max-width: 640.98px) {
+    .menu-header {
+        /* Место под кнопку, чтобы логотип не заходил под неё на узких экранах */
+        padding-right: 5.25rem;
+    }
+}
+
 @media (min-width: 641px) {
     .menu-toggle, .menu-toggle-area {
         display: none;
