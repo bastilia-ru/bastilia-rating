@@ -1,5 +1,5 @@
 // Uint8Array Blazor передаёт потоком, частями меньше лимита SignalR.
-// Пустой массив он передать не может, поэтому вместо него null.
+// Пустой поток он не принимает, поэтому в конце лишний символ: его отбрасывает LongTextInput.ReadText.
 export function readText(textArea) {
-    return textArea.value ? new TextEncoder().encode(textArea.value) : null;
+    return new TextEncoder().encode(textArea.value + '\n');
 }

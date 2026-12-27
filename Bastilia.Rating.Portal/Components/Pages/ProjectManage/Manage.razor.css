@@ -1,0 +1,9 @@
+/* Имена, названия и ссылки вводят люди: длинное слово без пробелов не должно растягивать страницу. */
+.project-manage {
+    overflow-wrap: anywhere;
+}
+
+    /* Ссылка на пользователя сама не переносится. */
+    .project-manage ::deep .join-user-link {
+        white-space: normal;
+    }

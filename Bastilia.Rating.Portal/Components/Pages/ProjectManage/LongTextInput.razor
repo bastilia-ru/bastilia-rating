@@ -28,12 +28,7 @@
     {
         await using var module = await jsRuntime.InvokeAsync<IJSObjectReference>("import",
             $"./{Assets["Components/Pages/ProjectManage/LongTextInput.razor.js"]}");
-        await using var text = await module.InvokeAsync<IJSStreamReference?>("readText", textArea);
-        if (text is null)
-        {
-            return "";
-        }
-
+        await using var text = await module.InvokeAsync<IJSStreamReference>("readText", textArea);
         if (text.Length > MaxBytes)
         {
             return null;
@@ -41,6 +36,6 @@
 
         await using var stream = await text.OpenReadStreamAsync(MaxBytes);
         using var reader = new StreamReader(stream);
-        return await reader.ReadToEndAsync();
+        return (await reader.ReadToEndAsync())[..^1];
     }
 }

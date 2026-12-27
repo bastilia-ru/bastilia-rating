@@ -31,6 +31,7 @@
     <JoinAlert Variation="VariationStyleEnum.Warning">Здесь нет ни одной ачивки. Скорее всего данные об этом проекте еще восстанавливаются с архивов.</JoinAlert>
 }
 
+<div class="project-manage">
 <JoinCollapsePanelGroup>
     @if (project.Templates.Count > 0)
     {
@@ -100,6 +101,7 @@
         <DeleteProjectForm ProjectId="project.BastiliaProjectId" ProjectName="@project.ProjectName" />
     }
 </JoinCollapsePanelGroup>
+</div>
 
 @code {
     internal const string UserLinksDescription =
