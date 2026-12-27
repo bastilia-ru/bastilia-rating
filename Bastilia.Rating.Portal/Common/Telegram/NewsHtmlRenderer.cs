@@ -24,8 +24,9 @@ public partial class NewsHtmlRenderer(ITelegramHtmlPreparer htmlPreparer, IJoinS
 
     /// <summary>
     /// Санитайзер выбрасывает незнакомые ему теги вместе с текстом внутри: <c>~~зачёркнутое~~</c>
-    /// или <c>###### заголовок</c> пропали бы целиком. Заменяем то, что умеет выдавать Markdig, на
-    /// разрешённые теги. Только до санитизации: последнее слово всегда за санитайзером.
+    /// или <c>###### заголовок</c> пропали бы целиком. Заменяем теги с текстом, которые выдаёт Markdig, на
+    /// разрешённые. Только до санитизации: последнее слово всегда за санитайзером.
+    /// Галочки чек-листов и видео (кроме YouTube) он по-прежнему вырезает.
     /// </summary>
     private static string ReplaceTagsUnknownToSanitizer(string html)
         => TagUnknownToSanitizerRegex().Replace(html, match =>
@@ -35,13 +36,15 @@ public partial class NewsHtmlRenderer(ITelegramHtmlPreparer htmlPreparer, IJoinS
                 "del" => "s",
                 "h6" => "h5",
                 "dl" or "figure" => "div",
-                "dt" or "dd" or "figcaption" => "p",
+                "dt" or "dd" or "figcaption" or "footer" => "p",
                 _ => "span",
             };
-            return $"<{match.Groups["slash"].Value}{replacement}>";
+            // Верхний индекс без тега слился бы с текстом: 10² читалось бы как 102.
+            var prefix = match.Value.StartsWith("<sup", StringComparison.Ordinal) ? "^" : string.Empty;
+            return $"<{match.Groups["slash"].Value}{replacement}>{prefix}";
         });
 
-    [GeneratedRegex("<(?<slash>/?)(?<tag>del|h6|dl|dt|dd|figure|figcaption|ins|mark|sub|sup|abbr|cite)(?=[ >])[^>]*>")]
+    [GeneratedRegex("<(?<slash>/?)(?<tag>del|h6|dl|dt|dd|figure|figcaption|footer|ins|mark|sub|sup|abbr|cite)(?=[ >])[^>]*>")]
     private static partial Regex TagUnknownToSanitizerRegex();
 
     /// <summary>

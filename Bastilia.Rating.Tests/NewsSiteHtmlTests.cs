@@ -1,5 +1,4 @@
 using Bastilia.Rating.Portal.Common.Telegram;
-using VerifyXunit;
 
 namespace Bastilia.Rating.Tests;
 
@@ -57,7 +56,8 @@ public class NewsSiteHtmlTests : VerifyBase
     [InlineData("###### текст", "<h5>текст</h5>")]
     [InlineData("++текст++", "<span>текст</span>")]
     [InlineData("==текст==", "<span>текст</span>")]
-    [InlineData("^текст^", "<span>текст</span>")]
+    [InlineData("^^ текст", "<p>текст</p>")]
+    [InlineData("10^2^", "10<span>^2</span>")]
     [InlineData("~текст~", "<span>текст</span>")]
     [InlineData("\"\"текст\"\"", "<span>текст</span>")]
     [InlineData("слово\n: текст", "<p>текст</p>")]
