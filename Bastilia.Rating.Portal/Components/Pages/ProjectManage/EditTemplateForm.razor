@@ -41,16 +41,9 @@
 
     private async Task Save(EditContext context)
     {
-        error = null;
-
-        string description;
-        try
+        (var description, error) = await descriptionInput.ReadText();
+        if (error is not null)
         {
-            description = await descriptionInput.ReadText();
-        }
-        catch (InvalidOperationException exception)
-        {
-            error = exception.Message;
             return;
         }
 

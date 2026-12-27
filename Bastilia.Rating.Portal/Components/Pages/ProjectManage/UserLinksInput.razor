@@ -9,6 +9,10 @@
 
 <div @ref="root">
     <JoinUserLinkEditor Multiple="true" Values="Values" ValuesChanged="ValuesChanged" ValuesExpression="ValuesExpression" Required="Required" />
+    @if (pasteRejected)
+    {
+        <JoinErrorMessage>Слишком длинный список. Вставьте его по частям, не больше 5000 символов за раз.</JoinErrorMessage>
+    }
 </div>
 
 @code {
@@ -29,6 +33,7 @@
 
     private ElementReference root;
     private DotNetObjectReference<UserLinksInput>? self;
+    private bool pasteRejected;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -49,17 +54,26 @@
             // Поле работает и без этого, только список придётся вводить по одному.
             logger.LogWarning(exception, "Не удалось включить вставку списка пользователей");
         }
-        catch (JSDisconnectedException)
+        catch (Exception exception) when (exception is JSDisconnectedException or ObjectDisposedException)
         {
-            // Страницу уже закрыли.
+            // Страницу уже закрыли или ушли с неё.
         }
     }
 
+    /// <summary>Ставит вставленный список на место строки, в которую вставляли.</summary>
     [JSInvokable]
-    public async Task AddPasted(string[] userLinks)
+    public async Task PasteRows(int row, string[] userLinks)
     {
-        await ValuesChanged.InvokeAsync([.. Values.Where(link => !string.IsNullOrWhiteSpace(link)), .. userLinks]);
+        pasteRejected = false;
+        await ValuesChanged.InvokeAsync([.. Values.Take(row), .. userLinks, .. Values.Skip(row + 1)]);
         EditContext?.NotifyFieldChanged(FieldIdentifier.Create(ValuesExpression));
+    }
+
+    [JSInvokable]
+    public void RejectPaste()
+    {
+        pasteRejected = true;
+        StateHasChanged();
     }
 
     public void Dispose() => self?.Dispose();
