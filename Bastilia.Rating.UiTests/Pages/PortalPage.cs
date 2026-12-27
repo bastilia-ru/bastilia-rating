@@ -12,6 +12,9 @@ namespace Bastilia.Rating.UiTests.Pages;
 /// </param>
 internal sealed record PortalPage(string Path, string Route, TestRole[] OpenTo, string? Content = null)
 {
+    /// <summary>Под кем открывать страницу в браузере и снимать.</summary>
+    public TestRole BrowserRole { get; init; } = OpenTo[0];
+
     private static readonly TestRole[] Everyone = Enum.GetValues<TestRole>();
 
     /// <summary>Все страницы портала. Новую страницу добавляйте сюда: за этим следит <see cref="PageAccessTests.EveryPage_IsListed"/>.</summary>
@@ -28,7 +31,7 @@ internal sealed record PortalPage(string Path, string Route, TestRole[] OpenTo, 
         new("/projects/deleted", "/projects/deleted", Everyone, "Отменённый маскарад"),
         new("/projects/templates", "/projects/templates", Everyone, "Распорядитель бала"),
         new("/project/chernyi-brod", "/project/{projectId}", Everyone, "Мастер осадного дела"),
-        new("/project/letnyaya-shkola/news", "/project/{projectId}/news", Everyone, "https://example.org/shkola/rules"),
+        new("/project/letnyaya-shkola/news", "/project/{projectId}/news", Everyone, "https://example.org/shkola/rules") { BrowserRole = Coordinator },
         new("/calendar/2026", "/calendar/{yearParam:int?}", Everyone, "Зимний ужин в крепости"),
         new("/calendar/ical-help", "/calendar/ical-help", Everyone, "/api/calendar/ical"),
 

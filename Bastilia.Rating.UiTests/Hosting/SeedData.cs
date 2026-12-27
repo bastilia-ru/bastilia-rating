@@ -10,7 +10,8 @@ namespace Bastilia.Rating.UiTests.Hosting;
 
 /// <summary>
 /// Данные портала. Все люди, проекты и игры вымышлены: снимки экрана публикуются.
-/// Даты постоянные, а всё, что должно быть «сейчас активно», заканчивается в 2099 году.
+/// Даты постоянные, а всё, что должно быть «сейчас активно», заканчивается в 2099 году. Если портал отсчитывает срок
+/// от сегодняшнего дня, дата тоже из 2099 года: иначе однажды тест упадёт сам собой.
 /// </summary>
 internal static class SeedData
 {
@@ -147,7 +148,10 @@ internal static class SeedData
             Grant(kapitan, vera, agata, new(2024, 5, 6)),
             Grant(matros, marta, vera, new(2024, 5, 6)),
             Grant(matros, konstantin, vera, new(2024, 5, 6)),
-            Grant(matros, pavel, vera, new(2024, 5, 6)));
+            Grant(matros, pavel, vera, new(2024, 5, 6)),
+            // В списке /admin/users/telegram только те, кому ачивку выдали за последний год
+            Grant(matros, strazh, vera, FarFuture),
+            Grant(matros, agata, vera, FarFuture));
         context.AddRange(
             CreateNews(shkola, tihon, Utc(2026, 12, 20), NewsSendStatus.Sent, """
                 # Открыт набор на весну

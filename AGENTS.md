@@ -17,8 +17,14 @@ dotnet tool restore
 dotnet build
 dotnet build -c Release -r linux-x64 ./Bastilia.Rating.Portal/Bastilia.Rating.Portal.csproj
 
-# Запустить все тесты
+# Запустить все тесты, кроме UI
 dotnet test
+
+# Запустить UI-тесты (нужны Docker и Chrome)
+dotnet test ./Bastilia.Rating.UiTests
+
+# Открыть портал с вымышленными данными под ролью: guest, member, coordinator, president, admin
+dotnet run --project ./Bastilia.Rating.UiTests -- president
 
 # Запустить один тест
 dotnet test --filter "FullyQualifiedName~JsonRoundTripTests"
@@ -45,6 +51,16 @@ docker-compose up -d
 ```
 
 Ключ строки подключения — `BastiliaRating`. Настраивается через `appsettings.json` или user secrets (UserSecretsId: `763c5644-5459-415e-bc3a-37ce53120f08` в проекте Portal).
+
+## Портал с тестовым входом, UI-тесты и скриншоты
+
+Проект `Bastilia.Rating.UiTests` поднимает настоящий портал с временной базой PostgreSQL в Docker,
+вымышленными данными и входом без id.joinrpg.ru. Как пользоваться и что дописывать при изменении
+страниц — [docs/ui-tests.md](docs/ui-tests.md). Главное:
+
+- Обходной вход живёт только в этом проекте. В код портала его не добавлять, даже выключенным настройкой.
+- Новую страницу или изменение прав отражать в `Pages/PortalPage.cs`: там записано, какой роли что открыто.
+- Данные в `Hosting/SeedData.cs` только вымышленные: снимки экрана публикуются.
 
 ## Рабочее дерево — только своё
 
@@ -189,6 +205,7 @@ PR принимает только человек — кнопкой в инте
 | `JoinRpg.Client` | HTTP-клиент для внешнего API JoinRPG (импорт пользователей) |
 | `JoinRpg.XGameApi.Contract` | DTO-контракты для XGame API JoinRPG |
 | `Bastilia.Rating.Tests` | xUnit-тесты с Shouldly: доменная логика, тексты сообщений (Verify), страницы ошибок на настоящем конвейере портала (`WebApplicationFactory`, без базы) |
+| `Bastilia.Rating.UiTests` | Портал с тестовым входом и данными: права по ролям, сценарии в браузере, скриншоты, ручной запуск. Не публикуется |
 
 ### Слои
 

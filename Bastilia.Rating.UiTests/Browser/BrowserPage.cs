@@ -55,24 +55,27 @@ internal sealed class BrowserPage : IAsyncDisposable
         return page;
     }
 
-    /// <summary>Открывает страницу и ждёт, пока она загрузится целиком, а её форма оживёт.</summary>
+    /// <summary>Открывает страницу и ждёт, пока она загрузится целиком, а интерактивная — оживёт.</summary>
     public async Task Goto(string path)
     {
         var response = (await Page.GotoAsync(path)).ShouldNotBeNull();
         bool isInteractive = (await response.TextAsync()).Contains("<!--Blazor:{\"type\":\"server\"");
-        if (isInteractive && await Page.Locator("main form").CountAsync() > 0)
+        if (isInteractive)
         {
-            await WaitForInteractiveForm();
+            await WaitForInteractive();
         }
         await Page.EvaluateAsync("() => document.fonts.ready");
     }
 
     /// <summary>
-    /// Ждёт, пока Blazor Server подключится и заменит готовую HTML-форму живой: всё, что введено раньше, пропадёт.
-    /// Публичного признака у Blazor нет, смотрим на его обработчики событий на элементе.
+    /// Ждёт, пока Blazor Server подключится и заменит готовый HTML живым: до этого введённое пропадёт, а на снимок
+    /// может попасть «Идёт загрузка». Публичного признака у Blazor нет, смотрим на его обработчики событий на элементах.
+    /// Поэтому интерактивную страницу открывайте под ролью, которой видна хотя бы одна форма или кнопка.
     /// </summary>
-    public Task WaitForInteractiveForm()
-        => Page.WaitForFunctionAsync("() => Object.keys(document.querySelector('main form') ?? {}).some(key => key.startsWith('_blazorEvents'))");
+    public Task WaitForInteractive()
+        => Page.WaitForFunctionAsync("""
+            () => [...document.querySelectorAll('main *')].some(element => Object.keys(element).some(key => key.startsWith('_blazorEvents')))
+            """);
 
     public async Task ShouldHaveNoProblems()
     {

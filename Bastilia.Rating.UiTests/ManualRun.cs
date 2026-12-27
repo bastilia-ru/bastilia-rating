@@ -63,7 +63,7 @@ internal static class ManualRun
             Сменить роль: {new Uri(portal.BaseAddress, "/login")}
             Данные вымышлены, изменения пропадут. Остановить — Ctrl+C.
             """);
-        if (openBrowser)
+        if (openBrowser && !stop.IsCancellationRequested)
         {
             Process.Start(new ProcessStartInfo(url.ToString()) { UseShellExecute = true })?.Dispose();
         }

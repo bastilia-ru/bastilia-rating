@@ -5,8 +5,8 @@ using Microsoft.Playwright;
 namespace Bastilia.Rating.UiTests;
 
 /// <summary>
-/// Один портал и один браузер на весь прогон. Тест, который меняет данные, не должен трогать то, на что смотрят другие:
-/// порядок тестов не определён.
+/// Портал и браузер. Тесты из <see cref="PortalCollection"/> делят один экземпляр и данные не меняют.
+/// Тем, кто меняет, нужен свой экземпляр: порядок тестов не определён.
 /// </summary>
 public sealed class PortalFixture : IAsyncLifetime
 {
@@ -34,6 +34,8 @@ public sealed class PortalFixture : IAsyncLifetime
     internal async Task<BrowserPage> OpenBrowserPage(TestRole role, ViewportSize? viewport = null)
     {
         playwright ??= await Playwright.CreateAsync();
+        // Больше обычных 5 секунд: в CI первая страница открывается на холодном портале
+        Assertions.SetDefaultExpectTimeout(20_000);
         // Установленный Chrome: в CI он есть в образе ubuntu-24.04, скачивать ничего не нужно
         browser ??= await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Channel = "chrome" });
         return await BrowserPage.Open(browser, portal.BaseAddress, role, viewport ?? BrowserPage.Desktop);

@@ -3,9 +3,11 @@ using Microsoft.Playwright;
 
 namespace Bastilia.Rating.UiTests.Browser;
 
-/// <summary>Сценарии с кликами. Элементы ищем по назначению (адрес ссылки, вид поля), а не по надписям и классам.</summary>
-[Collection(PortalCollection.Name)]
-public partial class InteractionTests(PortalFixture fixture)
+/// <summary>
+/// Сценарии с кликами. Элементы ищем по назначению (адрес ссылки, вид поля), а не по надписям и классам.
+/// Портал здесь свой: сценарии меняют данные, и на снимках страниц этого быть не должно.
+/// </summary>
+public partial class InteractionTests(PortalFixture fixture) : IClassFixture<PortalFixture>
 {
     [Fact]
     public async Task Coordinator_PublishesNews()
@@ -38,7 +40,7 @@ public partial class InteractionTests(PortalFixture fixture)
 
         await browser.Page.Locator("main form button[type=submit]").ClickAsync();
         await Assertions.Expect(browser.Page).ToHaveURLAsync(ManageUrl());
-        await browser.WaitForInteractiveForm();
+        await browser.WaitForInteractive();
         await browser.ShouldHaveNoProblems();
     }
 

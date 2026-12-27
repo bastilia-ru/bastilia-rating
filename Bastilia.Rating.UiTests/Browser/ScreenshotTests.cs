@@ -19,10 +19,15 @@ public class ScreenshotTests(PortalFixture fixture)
     [MemberData(nameof(Paths))]
     public async Task Page_OpensInBrowserWithoutErrors(string path)
     {
-        var role = PortalPage.All.Single(page => page.Path == path).OpenTo[0];
+        var portalPage = PortalPage.All.Single(page => page.Path == path);
+        var role = portalPage.BrowserRole;
         await using var browser = await fixture.OpenBrowserPage(role);
 
         await browser.Goto(path);
+        if (portalPage.Content is not null)
+        {
+            (await browser.Page.ContentAsync()).ShouldContain(portalPage.Content);
+        }
         await TakeScreenshot(browser.Page, path, role);
 
         await browser.Page.SetViewportSizeAsync(BrowserPage.Phone.Width, BrowserPage.Phone.Height);
