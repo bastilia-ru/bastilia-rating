@@ -80,6 +80,28 @@ public class NewsMessageBuilderTests
         Utf16VisibleLength(message).ShouldBeInRange(4000, 4096);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("- пункт\n\n")]
+    [InlineData("> цитата\n\n")]
+    [InlineData("| а | б |\n|---|---|\n| 1 | 2 |\n\n")]
+    public void NewsAtLimit_IsTruncatedOnlyWhenOverLimit(string prefix)
+    {
+        // Тело, занимающее лимит ровно, не сокращается; на символ длиннее — сокращается,
+        // и footer остаётся целым, с какого бы блока новость ни начиналась.
+        string Build(int length) => TelegramTestFactory.CreateMessageBuilder()
+            .BuildMessage(CreateNews(text: prefix + new string('a', length)), "Мой проект", "my-project", "rating.bastilia.ru").Contents;
+        var fits = NewsMessageBuilder.TelegramMessageLimit - Utf16VisibleLength(Build(1)) + 1;
+
+        var exact = Build(fits);
+        Utf16VisibleLength(exact).ShouldBe(NewsMessageBuilder.TelegramMessageLimit);
+        exact.ShouldEndWith("a" + ExpectedFooter);
+
+        var over = Build(fits + 1);
+        Utf16VisibleLength(over).ShouldBeLessThanOrEqualTo(NewsMessageBuilder.TelegramMessageLimit);
+        over.ShouldEndWith("..." + ExpectedFooter);
+    }
+
     [Fact]
     public void Preparer_CountsLimitInUtf16()
     {

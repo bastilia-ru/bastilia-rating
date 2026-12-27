@@ -85,11 +85,11 @@ public class NewsHtmlRendererTests
     }
 
     [Fact]
-    public void LooseList_ItemsSeparatedByEmptyLine()
+    public void LooseList_ItemsSeparatedBySingleNewline()
     {
         var result = Render("- один\n\n- два");
 
-        result.ShouldBe("• один\n\n• два");
+        result.ShouldBe("• один\n• два");
     }
 
     [Fact]

@@ -34,7 +34,8 @@ public partial class NewsMessageBuilder(NewsHtmlRenderer htmlRenderer, ITelegram
     /// <remarks>
     /// Своего лимита preparer не принимает (всегда 4096), поэтому перед телом ставим «заглушку»
     /// из <c>x</c> нужной длины и срезаем её с результата: сокращает сам preparer — не разрывая
-    /// теги, entities и surrogate pairs и добавляя «...».
+    /// теги, entities и surrogate pairs и добавляя «...». Заглушка — отдельный абзац, поэтому
+    /// preparer всегда отделяет её от тела пустой строкой; эту строку учитываем в длине и тоже срезаем.
     /// </remarks>
     private string TruncateBody(string body, int limit)
     {
@@ -44,9 +45,9 @@ public partial class NewsMessageBuilder(NewsHtmlRenderer htmlRenderer, ITelegram
             // остаётся сокращение всего сообщения финальным Prepare.
             return body;
         }
-        var padding = new string('x', TelegramMessageLimit - limit);
-        var prepared = htmlPreparer.Prepare(padding + body).Contents;
-        return prepared.StartsWith(padding, StringComparison.Ordinal) ? prepared[padding.Length..] : body;
+        var padding = new string('x', TelegramMessageLimit - limit - Separator.Length);
+        var prepared = htmlPreparer.Prepare($"<p>{padding}</p>{body}").Contents;
+        return prepared.StartsWith(padding, StringComparison.Ordinal) ? prepared[padding.Length..].TrimStart('\n') : body;
     }
 
     /// <summary>Длина видимого текста в UTF-16 code units — так длину сообщения считает Telegram.</summary>
