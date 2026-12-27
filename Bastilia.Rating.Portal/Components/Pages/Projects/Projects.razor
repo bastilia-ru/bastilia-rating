@@ -5,10 +5,12 @@
 
 <AuthorizeView Roles="president">
     <Authorized>
-        <p>
-            <a href="/projects/create">Добавить проект</a>
-            | <a href="/projects/from-kogda-igra">Добавить проект по КогдаИгре</a>
-        </p>
+        <div class="projects-actions">
+            <JoinDropdownButton Label="Добавить проект">
+                <JoinMenuItem Href="/projects/create" Label="Вручную" />
+                <JoinMenuItem Href="/projects/from-kogda-igra" Label="По КогдаИгре" />
+            </JoinDropdownButton>
+        </div>
     </Authorized>
 </AuthorizeView>
 
@@ -22,14 +24,12 @@ else
     <h3>Активные проекты</h3>
     <ProjectList Projects="activeList" ShowNews="true" />
     <h3>Прошедшие проекты</h3>
-    <ProjectList Projects="completedList" ShowYear="true"/>
+    <ProjectList Projects="completedList" ShowYear="true" SortQueryPrefix="completed-" />
 }
 
-<Card>
-    <Body>
-        <a href="/projects/deleted">Удаленные проекты</a>
-    </Body>
-</Card>
+<JoinPanel>
+    <a href="/projects/deleted">Удаленные проекты</a>
+</JoinPanel>
 
 
 @code

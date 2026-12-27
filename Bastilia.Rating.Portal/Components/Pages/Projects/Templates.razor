@@ -6,17 +6,23 @@
 <PageTitle>Шаблоны достижений</PageTitle>
 
 <h2>Шаблоны достижений</h2>
-<QuickGrid Items="templates" Class="table table-striped" Virtualize="false">
-    <PropertyColumn Property="@(t => t.Name)" Title="Название"/>
-    <TemplateColumn Context="template" Title="Проект" SortBy="@(GridSort<AchievementTemplate>.ByAscending(x => x.Project == null ? null : x.Project.ProjectName))" IsDefaultSortColumn="true">
-        <ProjectLink Project="@template.Project" />
-    </TemplateColumn>
-    <PropertyColumn Property="@(t => t.Description)" Title="Описание"/>
-    <PropertyColumn Property="@(t => t.RatingValue)" Title="Стоимость"/>
+<div class="bastilia-table-scroll">
+    <QuickGrid Items="templates" Class="bastilia-table" Virtualize="false">
+        <PropertyColumn Property="@(t => t.Name)" Title="Название"/>
+        <TemplateColumn Context="template" Title="Проект" SortBy="@(GridSort<AchievementTemplate>.ByAscending(x => x.Project == null ? null : x.Project.ProjectName))" IsDefaultSortColumn="true">
+            <ProjectLink Project="@template.Project" />
+        </TemplateColumn>
+        <PropertyColumn Property="@(t => t.Description)" Title="Описание"/>
+        <PropertyColumn Property="@(t => t.RatingValue)" Title="Стоимость"/>
 
-    <PropertyColumn Property="@(t => t.DefaultUri)" Title="Нет картинки" />
-    <PropertyColumn Property="@(t => t.YearlyAchievement)" Title="Годовое" />
-</QuickGrid>
+        <TemplateColumn Context="template" Title="Нет картинки">
+            <JoinBadge For="template.DefaultUri" Variation="VariationStyleEnum.Warning" Label="ДА" />
+        </TemplateColumn>
+        <TemplateColumn Context="template" Title="Годовое">
+            <JoinBadge For="template.YearlyAchievement" Variation="VariationStyleEnum.Success" Label="ДА" />
+        </TemplateColumn>
+    </QuickGrid>
+</div>
 
 @code
 {
