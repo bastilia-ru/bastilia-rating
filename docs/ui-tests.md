@@ -57,4 +57,5 @@ dotnet test ./Bastilia.Rating.UiTests --filter "FullyQualifiedName~ScreenshotTes
 UiStyles__WithoutBootstrap=true dotnet test ./Bastilia.Rating.UiTests --filter "FullyQualifiedName~ScreenshotTests"
 ```
 
-От дня съёмки зависят сегодняшняя дата в формах и подписи вроде «7 дней назад» у новостей. Остальное от запуска к запуску одинаково.
+Данные от запуска к запуску одинаковы, но портал живёт по часам компьютера: сегодняшняя дата в формах, «7 дней назад» у новостей.
+Снимки «до» и «после» делайте в один день.
