@@ -64,7 +64,8 @@ public partial class NewsHtmlRenderer(ITelegramHtmlPreparer htmlPreparer, IJoinS
     /// </summary>
     /// <remarks>
     /// Заголовки и таблицы preparer удалил бы вместе с текстом, поэтому сразу выводим их абзацами.
-    /// Остальные блочные теги (абзацы, списки) не трогаем: переносы и маркеры пунктов вместо них ставит preparer.
+    /// Абзацы, списки и цитаты не трогаем: переносы и маркеры пунктов вместо них ставит preparer.
+    /// Редкие теги расширений Markdig (<c>sup</c>, <c>sub</c>, <c>mark</c>, <c>figure</c>) он по-прежнему вырезает с текстом.
     /// </remarks>
     internal string RenderMarkdownToUnsafeTelegramHtml(string markdown)
     {
