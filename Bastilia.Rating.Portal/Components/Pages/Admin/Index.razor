@@ -1,15 +1,10 @@
 @page "/admin/"
 @using Microsoft.AspNetCore.Authorization
-@using Microsoft.AspNetCore.Components.Authorization
 @using Bastilia.Rating.Portal.Auth
-@attribute [Authorize]
+@attribute [Authorize(Policy = SiteAdminPolicy.Name)]
 
 <h1>Админка</h1>
 
-<AuthorizeView Policy="@SiteAdminPolicy.Name">
-    <Authorized>
-        <ul>
-            <li><a href="/admin/users/telegram">Пользователи — Telegram</a></li>
-        </ul>
-    </Authorized>
-</AuthorizeView>
+<ul>
+    <li><a href="/admin/users/telegram">Пользователи — Telegram</a></li>
+</ul>

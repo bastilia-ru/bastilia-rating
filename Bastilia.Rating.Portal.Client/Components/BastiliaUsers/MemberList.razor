@@ -7,6 +7,16 @@
         <TemplateColumn Context="member" Title="Имя" SortBy="@usernameSort">
             <JoinUserLink Model="@member.ToViewModel()" />
         </TemplateColumn>
+        <TemplateColumn Context="member" Title="Рейтинг" SortBy="ratingSort" IsDefaultSortColumn="true" InitialSortDirection="SortDirection.Descending">
+            @if (member.ParticipateInRating)
+            {
+                @member.RatingValue
+            }
+            else
+            {
+                <JoinTooltip Title="Этот бастилец предпочитает не оценивать свой вклад бездушными цифрами">–</JoinTooltip>
+            }
+        </TemplateColumn>
         <TemplateColumn Context="member" Title="Статус" SortBy="GridSort<BastiliaMember>.ByAscending(x => x.CurrentStatus)">
             @if (member.IsPresident)
             {
@@ -17,16 +27,6 @@
             else
             {
                 <CurrentStatusBadge Status="member.CurrentStatus" />
-            }
-        </TemplateColumn>
-        <TemplateColumn Context="member" Title="Рейтинг" SortBy="ratingSort" IsDefaultSortColumn="true" InitialSortDirection="SortDirection.Descending">
-            @if (member.ParticipateInRating)
-            {
-                @member.RatingValue
-            }
-            else
-            {
-                <JoinTooltip Title="Этот бастилец предпочитает не оценивать свой вклад бездушными цифрами">–</JoinTooltip>
             }
         </TemplateColumn>
         <TemplateColumn Context="member" Title="Исторический" SortBy="historicalRatingSort">
@@ -64,7 +64,7 @@
     public bool ShowBirthday { get; set; }
 
     GridSort<BastiliaMember> usernameSort = GridSort<BastiliaMember>
-       .ByDescending(x => x.UserName);
+       .ByAscending(x => x.UserName);
 
     GridSort<BastiliaMember> ratingSort = GridSort<BastiliaMember>
         .ByDescending(x => x.ParticipateInRating)

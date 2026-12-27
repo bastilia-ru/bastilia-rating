@@ -25,6 +25,8 @@ public class ErrorPagesTests(ErrorPagesTests.PortalFactory factory) : IClassFixt
     // Без открывающего тега: Blazor добавляет в него атрибут изоляции стилей.
     private const string NotFoundTitle = ">Страница не найдена</h1>";
     private const string ForbiddenTitle = ">Нет доступа</h1>";
+    private const int SiteAdminId = 1;
+    private const int OtherUserId = 77;
 
     [Theory]
     [InlineData("/no-such-page", BrowserAccept)]
@@ -52,7 +54,8 @@ public class ErrorPagesTests(ErrorPagesTests.PortalFactory factory) : IClassFixt
     }
 
     [Theory]
-    [InlineData("/admin/users/telegram")] // запрет политикой
+    [InlineData("/admin")] // запрет политикой
+    [InlineData("/admin/users/telegram")]
     [InlineData("/project/1/manage")] // проверка в коде страницы
     public async Task PageWithoutRights_LeadsToForbiddenPage(string path)
     {
@@ -123,6 +126,14 @@ public class ErrorPagesTests(ErrorPagesTests.PortalFactory factory) : IClassFixt
     }
 
     [Fact]
+    public async Task AdminPage_OpensForSiteAdmin()
+    {
+        var response = await Get("/admin", BrowserAccept, await LogIn(SiteAdminId));
+
+        await ShouldBePage(response, HttpStatusCode.OK, "href=\"/admin/users/telegram\"");
+    }
+
+    [Fact]
     public async Task FailedOAuthCallback_KeepsItsOwnAnswer()
     {
         // Без state ответ формирует OpenIddict, до страницы ошибки дело не доходит.
@@ -160,9 +171,9 @@ public class ErrorPagesTests(ErrorPagesTests.PortalFactory factory) : IClassFixt
         return await CreateClient().SendAsync(request);
     }
 
-    private async Task<string> LogIn()
+    private async Task<string> LogIn(int userId = OtherUserId)
     {
-        var response = await Get(PortalFactory.LogInPath, accept: null);
+        var response = await Get($"{PortalFactory.LogInPath}?id={userId}", accept: null);
         return response.Headers.GetValues("Set-Cookie").ShouldHaveSingleItem().Split(';')[0];
     }
 
@@ -183,6 +194,7 @@ public class ErrorPagesTests(ErrorPagesTests.PortalFactory factory) : IClassFixt
             builder.UseEnvironment(Environments.Production);
             builder.UseSetting("ConnectionStrings:BastiliaRating", "Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none;Timeout=1");
             builder.UseSetting("Telegram:WebhookSecret", "secret");
+            builder.UseSetting("SiteAdmin:AdminUserIds:0", SiteAdminId.ToString());
             // Запасной маршрут статики на любой адрес есть только в неопубликованной сборке, на проде его нет.
             builder.UseSetting("DisableStaticAssetNotFoundRuntimeFallback", "true");
             builder.ConfigureTestServices(services =>
@@ -207,7 +219,7 @@ public class ErrorPagesTests(ErrorPagesTests.PortalFactory factory) : IClassFixt
                 app.Map(LogInPath, branch => branch.Run(context => context.SignInAsync(
                     CookieAuthenticationDefaults.AuthenticationScheme,
                     new ClaimsPrincipal(new ClaimsIdentity(
-                        [new Claim(ClaimTypes.NameIdentifier, "77"), new Claim(ClaimTypes.Name, "Посторонний")],
+                        [new Claim(ClaimTypes.NameIdentifier, context.Request.Query["id"].ToString()), new Claim(ClaimTypes.Name, "Вошедший")],
                         CookieAuthenticationDefaults.AuthenticationScheme)))));
                 next(app);
             };
