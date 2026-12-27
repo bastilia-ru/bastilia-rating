@@ -1,3 +1,4 @@
+@using Bastilia.Rating.Portal.Auth
 @using Microsoft.AspNetCore.Components.Authorization
 
 <div class="menu-header">
@@ -35,14 +36,13 @@
             </NavLink>
         </div>
 
-        @if (AdminProjectIds is { Count: > 0 })
-        {
+        <AuthorizeView Policy="@SiteAdminPolicy.Name">
             <div class="menu-item">
                 <NavLink class="menu-link" href="admin">
                     <JoinIcon Icon="JoinIconType.Setup" /> Админка
                 </NavLink>
             </div>
-        }
+        </AuthorizeView>
 
         <AuthorizeView>
             <Authorized>
@@ -66,8 +66,3 @@
         </AuthorizeView>
     </nav>
 </div>
-
-@code {
-    [CascadingParameter]
-    private HashSet<BastiliaProjectId>? AdminProjectIds { get; set; }
-}
