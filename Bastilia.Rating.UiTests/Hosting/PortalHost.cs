@@ -111,6 +111,7 @@ public sealed class PortalHost : IAsyncDisposable
 
                 services.AddSingleton<IHttpMessageHandlerBuilderFilter, ExternalServicesStub>();
                 services.AddSingleton<IStartupFilter, TestLogin>();
+                services.AddSingleton<IStartupFilter, HotReloadStub>();
             });
         }
     }
