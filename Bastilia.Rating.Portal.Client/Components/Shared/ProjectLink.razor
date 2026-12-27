@@ -10,9 +10,7 @@ else
 }
 @if (AdminProjectIds?.Contains(Project.BastiliaProjectId) == true)
 {
-    <a href="/project/@Project.BastiliaProjectId.Value/manage" title="Управление проектом" class="ms-1">
-        <JoinIcon Icon="JoinIconType.Edit" />
-    </a>
+    <JoinIconButton Preset="ButtonPreset.Edit" Href="@($"/project/{Project.BastiliaProjectId.Value}/manage")" Title="Управление проектом" />
 }
 
 

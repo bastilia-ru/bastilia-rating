@@ -1,0 +1,4 @@
+/* Жёлтый того же оттенка, что у предупреждений пакета. */
+.project-problems {
+    color: var(--join-variation-warning-bg);
+}

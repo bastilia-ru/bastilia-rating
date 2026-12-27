@@ -1,0 +1,32 @@
+/* 14px — как текст базового слоя пакета; с Bootstrap (16px) последняя колонка уходила бы за край. */
+.project-list {
+    font-size: 0.875rem;
+}
+
+/* Восемь колонок помещаются на экран 1280px: зазор между колонками — обычные поля ячеек, а не лишний 1rem темы QuickGrid. */
+.project-list ::deep .quickgrid {
+    --col-gap: 0rem;
+}
+
+/* У колонки с предупреждениями название есть только для экранного диктора: в ней одна иконка. */
+.project-list ::deep th.project-list__problems .col-title-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+}
+
+/* На узком экране таблица прокручивается вбок, а названия проектов не сжимаются до одного слова в строке. */
+.project-list ::deep .project-list__name {
+    min-width: 11rem;
+}
+
+/* «7 дней назад» — в одну строку. */
+.project-list ::deep .join-event-time {
+    white-space: nowrap;
+}
+
+/* Подсказка — строчная, иначе подчёркивание ссылки не доходит до даты внутри неё. */
+.project-list ::deep a .join-tooltip {
+    display: inline;
+}
