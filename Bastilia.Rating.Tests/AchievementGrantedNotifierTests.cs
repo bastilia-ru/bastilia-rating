@@ -76,7 +76,7 @@ public class AchievementGrantedNotifierTests : IDisposable
 
         factory.RequestedBotKeys.ShouldHaveSingleItem().ShouldBeNull();
         var message = factory.Sender.Messages.ShouldHaveSingleItem();
-        message.ChatId.ShouldBe(new TelegramChatId(123456789));
+        message.Target.ChatId.ShouldBe(new TelegramChatId(123456789));
         message.Format.ShouldBe(TelegramTextFormat.Html);
         message.DisableLinkPreview.ShouldBeTrue();
         message.Text.ShouldContain("Ачивка");

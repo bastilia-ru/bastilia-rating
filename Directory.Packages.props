@@ -8,7 +8,7 @@
        поэтому состав каждого свойства должен совпадать с составом группы в .github/dependabot.yml. -->
   <PropertyGroup>
     <DotNetPackagesVersion>11.0.1</DotNetPackagesVersion>
-    <JoinRpgCommonPackagesVersion>2026.9.919</JoinRpgCommonPackagesVersion>
+    <JoinRpgCommonPackagesVersion>2026.10.0</JoinRpgCommonPackagesVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Ical.Net" Version="5.2.4" />
