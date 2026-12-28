@@ -80,7 +80,7 @@
     private HashSet<BastiliaProjectId>? AdminProjectIds { get; set; }
 
     GridSort<BastiliaProject> projectNameSort = GridSort<BastiliaProject>
-       .ByDescending(x => x.ProjectName);
+       .ByAscending(x => x.ProjectName);
 
     GridSort<BastiliaProject> projectEndSort = GridSort<BastiliaProject>.ByAscending(x => x.EndDate);
 

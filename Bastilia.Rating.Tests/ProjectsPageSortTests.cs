@@ -36,8 +36,26 @@ public partial class ProjectsPageSortTests
     {
         var (active, completed) = await RenderLists("?sort=Название проекта&direction=desc");
 
-        active.ShouldBe(["Активный А", "Активный Б", "Активный В"]);
+        active.ShouldBe(["Активный В", "Активный Б", "Активный А"]);
         completed.ShouldBe(CompletedByDefault);
+    }
+
+    // asc — то, что даёт первый щелчок по заголовку.
+    [Fact]
+    public async Task NameSort_FirstClick_IsAlphabetical()
+    {
+        var (active, completed) = await RenderLists("?sort=Название проекта&direction=asc&completed-sort=Название проекта&completed-direction=asc");
+
+        active.ShouldBe(["Активный А", "Активный Б", "Активный В"]);
+        completed.ShouldBe(["Прошедший А", "Прошедший Б", "Прошедший В"]);
+    }
+
+    [Fact]
+    public async Task NewsSort_FirstClick_ShowsFreshFirst()
+    {
+        var (active, _) = await RenderLists("?sort=Новости&direction=asc");
+
+        active.ShouldBe(["Активный Б", "Активный В", "Активный А"]);
     }
 
     [Fact]
@@ -78,7 +96,7 @@ public partial class ProjectsPageSortTests
     [GeneratedRegex("""<a href="/project/\d+">([^<]+)</a>""")]
     private static partial Regex ProjectLinkRegex();
 
-    private sealed class FakeNavigationManager : NavigationManager
+    internal sealed class FakeNavigationManager : NavigationManager
     {
         private const string Root = "https://rating.example/";
 
@@ -86,7 +104,7 @@ public partial class ProjectsPageSortTests
             => Initialize(Root, new Uri(Root + relativeUri).AbsoluteUri);
     }
 
-    private sealed class FakeJsRuntime : IJSRuntime
+    internal sealed class FakeJsRuntime : IJSRuntime
     {
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => throw new NotSupportedException();
 
@@ -105,9 +123,9 @@ public partial class ProjectsPageSortTests
         public Task<IReadOnlyCollection<BastiliaProject>> GetAllProjects()
             => Task.FromResult<IReadOnlyCollection<BastiliaProject>>(
             [
-                CreateProject(1, "Активный Б"),
+                CreateProject(1, "Активный Б", lastNewsDate: new DateTimeOffset(2025, 5, 1, 12, 0, 0, TimeSpan.Zero)),
                 CreateProject(2, "Активный А"),
-                CreateProject(3, "Активный В"),
+                CreateProject(3, "Активный В", lastNewsDate: new DateTimeOffset(2024, 5, 1, 12, 0, 0, TimeSpan.Zero)),
                 CreateProject(4, "Прошедший Б", new DateOnly(2021, 7, 1)),
                 CreateProject(5, "Прошедший А", new DateOnly(2023, 7, 1)),
                 CreateProject(6, "Прошедший В", new DateOnly(2022, 7, 1)),
@@ -124,7 +142,7 @@ public partial class ProjectsPageSortTests
         public Task<IReadOnlyCollection<BastiliaProjectId>> GetProjectIdsForCoordinator(UserIdentification joinrpgUserId)
             => throw new NotSupportedException();
 
-        private static BastiliaProject CreateProject(int id, string name, DateOnly? endDate = null) => new(
+        private static BastiliaProject CreateProject(int id, string name, DateOnly? endDate = null, DateTimeOffset? lastNewsDate = null) => new(
             BastiliaProjectId: new BastiliaProjectId(id),
             ProjectName: name,
             ProjectType: ProjectType.MasteringGame,
@@ -145,7 +163,7 @@ public partial class ProjectsPageSortTests
             PlannedEndDate: null,
             TemplatesCount: 1,
             AchievementsCount: 1,
-            LastNewsDate: null,
+            LastNewsDate: lastNewsDate,
             CreateDate: new DateOnly(2020, 1, 1),
             NewsCadence: NewsCadence.Never);
     }
