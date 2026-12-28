@@ -30,7 +30,8 @@ public partial class NewsHtmlRenderer(ITelegramHtmlPreparer htmlPreparer, IJoinS
     /// Санитайзер сайта и preparer Telegram выбрасывают незнакомые им теги вместе с текстом внутри:
     /// <c>==выделенное==</c> или <c>10^2^</c> потеряли бы текст. Заменяем теги с текстом, которые выдаёт Markdig,
     /// на разрешённые. Только до санитизации: последнее слово всегда за санитайзером.
-    /// Галочки чек-листов и видео (на сайте — кроме YouTube) он по-прежнему вырезает.
+    /// Галочки чек-листов по-прежнему пропадают и там, и там, а видео (кроме YouTube) — на сайте;
+    /// в Telegram от видео остаётся подпись (<see cref="TelegramLinkRenderer"/>).
     /// </summary>
     private static string ReplaceUnknownTag(Match match)
     {

@@ -120,6 +120,11 @@ internal sealed class TelegramLinkRenderer : LinkInlineRenderer
     {
         if (link.IsImage)
         {
+            // Картинки, стоящие вплотную, видны как отдельные, а их подписи слились бы в одно слово.
+            if (link.PreviousSibling is LinkInline { IsImage: true })
+            {
+                renderer.Write(" ");
+            }
             renderer.WriteChildren(link);
         }
         else

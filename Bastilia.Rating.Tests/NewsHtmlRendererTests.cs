@@ -158,6 +158,7 @@ public class NewsHtmlRendererTests
     [InlineData("*[ТО]: пояснение\n\nпро ТО", "про ТО")]
     [InlineData("слово\n: объяснение", "слово\n\nобъяснение")]
     [InlineData("до\n\n^^ сноска\n\nпосле", "до\n\nсноска\n\nпосле")]
+    [InlineData("текст[^1]\n\n[^1]: сноска", "текст^1\n\n1. сноска↩")]
     [InlineData("==текст=={onclick=alert(1)}", "текст")]
     public void TagsUnknownToTelegram_DoNotLoseText(string markdown, string expected)
         => Render(markdown).ShouldBe(expected);
@@ -174,6 +175,7 @@ public class NewsHtmlRendererTests
     [InlineData("![**афиша** 5 < 6 & <b>7</b>](https://example.com/a.png)", "<strong>афиша</strong> 5 &lt; 6 &amp; &lt;b&gt;7&lt;/b&gt;")]
     [InlineData("# ![**афиша**](https://example.com/a.png)", "<b>афиша</b>")]
     [InlineData("[![набор](https://example.com/a.png)](https://example.com)", Link)]
+    [InlineData("![один](https://example.com/a.png)![два](https://example.com/b.png)", "один два")]
     [InlineData("![афиша][a]\n\n[a]: https://example.com/a.png", "афиша")]
     [InlineData("![запись](https://www.youtube.com/watch?v=abc)", "запись")]
     [InlineData("![запись](https://example.com/a.mp4)", "запись")]
