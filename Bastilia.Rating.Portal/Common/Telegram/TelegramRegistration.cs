@@ -25,6 +25,8 @@ public static class TelegramRegistration
         services.AddTransient<NewsHtmlRenderer>();
         services.AddTransient<IAchievementGrantedNotifier, AchievementGrantedNotifier>();
         services.AddTransient<AchievementMessageBuilder>();
+        services.AddTransient<NewsReminderSender>();
+        services.AddTransient<NewsReminderMessageBuilder>();
         services.AddTransient<WelcomeMessageBuilder>();
         services.AddTransient<TelegramUpdateHandler>();
         services.AddHostedService<TelegramWebhookRegistrar>();

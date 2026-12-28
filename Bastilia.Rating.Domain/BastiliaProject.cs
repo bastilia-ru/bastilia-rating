@@ -30,15 +30,40 @@ public record BastiliaProject(BastiliaProjectId BastiliaProjectId,
                               int AchievementsCount,
                               DateTimeOffset? LastNewsDate,
                               DateOnly CreateDate,
-                              NewsCadence NewsCadence
+                              NewsCadence NewsCadence,
+                              DateOnly? LastNewsReminderDate,
+                              int NewsRemindersSent
                               ) : IBastiliaProjectLink
 {
-
     public bool IsActive => Status != ProjectStatus.Completed && Status != ProjectStatus.Deleted;
     public ProjectStatus Status { get; } = CalculateStatus(OngoingProject, EndDate, DeletedAt);
     public bool HelpRequired => !string.IsNullOrWhiteSpace(HowToHelp) && IsActive;
-    public ProjectProblem Problems => CalculateProblems(PlannedEndDate, EndDate, Status, TemplatesCount, AchievementsCount, ProjectLevel, NewsCadence, LastNewsDate, CreateDate, DateOnly.FromDateTime(DateTime.UtcNow));
+    public ProjectProblem Problems => CalculateProblems(PlannedEndDate, EndDate, Status, TemplatesCount, AchievementsCount, ProjectLevel, NewsCadence, LastNewsOrCreateDate, DateOnly.FromDateTime(DateTime.UtcNow));
     public bool HasProblems => Problems != ProjectProblem.None;
+
+    /// <summary>Дата последней новости, а если новостей не было — создания проекта.</summary>
+    public DateOnly LastNewsOrCreateDate => LastNewsDate is null
+        ? CreateDate
+        : DateOnly.FromDateTime(LastNewsDate.Value.UtcDateTime);
+
+    /// <summary>Новостей нет существенно дольше обещанного, и с прошлого напоминания прошло достаточно времени.</summary>
+    public bool IsNewsReminderDue(DateOnly today) =>
+        Status == ProjectStatus.Ongoing
+        && NewsCadence != NewsCadence.Never
+        && LastNewsOrCreateDate < today.AddDays(-NewsCadence.GetReminderThresholdDays())
+        && (LastNewsReminderDate is null || LastNewsReminderDate <= today.AddDays(-GetNewsReminderPauseDays(NewsRemindersSent)));
+
+    /// <summary>
+    /// Пауза перед следующим напоминанием: каждый раз вдвое длиннее, но не больше 30 дней — 7, 14, 28, 30, 30…
+    /// </summary>
+    /// <param name="remindersSent">Сколько напоминаний уже отправлено с последней новости.</param>
+    public static int GetNewsReminderPauseDays(int remindersSent) => remindersSent switch
+    {
+        <= 1 => 7,
+        2 => 14,
+        3 => 28,
+        _ => 30,
+    };
 
     private static ProjectStatus CalculateStatus(bool ongoingProject, DateOnly? endDate, DateTimeOffset? deletedAt)
     {
@@ -52,7 +77,7 @@ public record BastiliaProject(BastiliaProjectId BastiliaProjectId,
         };
     }
 
-    private static ProjectProblem CalculateProblems(DateOnly? plannedEndDate, DateOnly? endDate, ProjectStatus status, int templatesCount, int achievementsCount, ProjectLevel? projectLevel, NewsCadence newsCadence, DateTimeOffset? lastNewsDate, DateOnly createDate, DateOnly today)
+    private static ProjectProblem CalculateProblems(DateOnly? plannedEndDate, DateOnly? endDate, ProjectStatus status, int templatesCount, int achievementsCount, ProjectLevel? projectLevel, NewsCadence newsCadence, DateOnly lastNewsOrCreateDate, DateOnly today)
     {
         var problems = ProjectProblem.None;
         if (endDate is null && plannedEndDate is not null && plannedEndDate < today)
@@ -73,10 +98,7 @@ public record BastiliaProject(BastiliaProjectId BastiliaProjectId,
         }
         if (status == ProjectStatus.Ongoing && newsCadence != NewsCadence.Never)
         {
-            var lastNewsOrCreated = lastNewsDate is null
-                ? createDate
-                : DateOnly.FromDateTime(lastNewsDate.Value.UtcDateTime);
-            if (lastNewsOrCreated < today.AddDays(-newsCadence.GetIntervalDays()))
+            if (lastNewsOrCreateDate < today.AddDays(-newsCadence.GetIntervalDays()))
             {
                 problems |= ProjectProblem.NewsOverdue;
             }

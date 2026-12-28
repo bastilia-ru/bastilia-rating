@@ -1,6 +1,7 @@
 namespace Bastilia.Rating.Tests;
 
-internal sealed class FakeMemberRepository(BastiliaMember? member = null, long? chatIdToThrow = null) : IBastiliaMemberRepository
+internal sealed class FakeMemberRepository(
+    BastiliaMember? member = null, long? chatIdToThrow = null, IReadOnlyCollection<BastiliaMember>? allMembers = null) : IBastiliaMemberRepository
 {
     public Task<BastiliaMember?> GetByIdAsync(UserIdentification userId) => Task.FromResult(member);
 
@@ -11,7 +12,7 @@ internal sealed class FakeMemberRepository(BastiliaMember? member = null, long? 
             ? throw new InvalidOperationException("member lookup failed")
             : Task.FromResult(member);
 
-    public Task<IReadOnlyCollection<BastiliaMember>> GetAllAsync() => throw new NotImplementedException();
+    public Task<IReadOnlyCollection<BastiliaMember>> GetAllAsync() => Task.FromResult(allMembers ?? throw new NotImplementedException());
 
     public Task<IReadOnlyCollection<BastiliaMember>> GetActualAsync() => throw new NotImplementedException();
     public Task<IReadOnlyCollection<ActiveUserTelegramInfo>> GetActiveUsersWithTelegramAsync() => throw new NotImplementedException();

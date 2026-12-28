@@ -24,6 +24,10 @@ namespace Bastilia.Rating.Database.DbServices
                 SendStatus = NewsSendStatus.NotSent,
             };
 
+            // Новость есть — отсчёт напоминаний начинается заново.
+            project.LastNewsReminderDate = null;
+            project.NewsRemindersSent = 0;
+
             await appDbContext.Set<ProjectNewsEntity>().AddAsync(newsEntity);
             await appDbContext.SaveChangesAsync();
 

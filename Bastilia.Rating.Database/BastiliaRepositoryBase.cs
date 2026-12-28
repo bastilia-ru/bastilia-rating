@@ -41,7 +41,9 @@ internal abstract class BastiliaRepositoryBase
             achievementsCount,
             lastNewsDate,
             project.CreateDate,
-            project.NewsCadence
+            project.NewsCadence,
+            project.LastNewsReminderDate,
+            project.NewsRemindersSent
             );
     }
 
