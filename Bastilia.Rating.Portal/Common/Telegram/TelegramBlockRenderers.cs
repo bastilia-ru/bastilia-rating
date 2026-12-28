@@ -1,6 +1,7 @@
 using Markdig.Extensions.Tables;
 using Markdig.Renderers;
 using Markdig.Renderers.Html;
+using Markdig.Renderers.Html.Inlines;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 
@@ -107,6 +108,30 @@ internal sealed class TelegramTableRenderer : HtmlObjectRenderer<Table>
     private static bool HasContent(TableCell cell) => cell.Descendants<LeafBlock>().Any(HasContent);
 
     private static bool HasContent(LeafBlock block) => block.Inline?.FirstChild is not null || (block.Inline is null && block.Lines.Count > 0);
+}
+
+/// <summary>
+/// Картинка или видео для Telegram: только подпись. Теги <c>img</c>, <c>video</c> и <c>iframe</c> preparer
+/// удалил бы, и подпись пропала бы вместе с ними. Обычные ссылки выводятся как всегда.
+/// </summary>
+internal sealed class TelegramLinkRenderer : LinkInlineRenderer
+{
+    protected override void Write(HtmlRenderer renderer, LinkInline link)
+    {
+        if (link.IsImage)
+        {
+            // Картинки, стоящие вплотную, видны как отдельные, а их подписи слились бы в одно слово.
+            if (link.PreviousSibling is LinkInline { IsImage: true })
+            {
+                renderer.Write(" ");
+            }
+            renderer.WriteChildren(link);
+        }
+        else
+        {
+            base.Write(renderer, link);
+        }
+    }
 }
 
 internal static class TelegramMarkdownExtensions

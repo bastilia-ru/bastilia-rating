@@ -1,0 +1,14 @@
+﻿<b>Мой проект</b> #my-project
+
+Площадь лагеря 10^2 м, воды (H2O) нет.
+
+Схема лагеря
+
+<b>День | Тема</b>
+Суббота | Допуски
+
+Расписание
+
+До встречи!
+
+— Имя Автора &#183; <a href="https://rating.bastilia.ru/project/my-project" target="_blank" rel="nofollow">rating.bastilia.ru/project/my-project</a>

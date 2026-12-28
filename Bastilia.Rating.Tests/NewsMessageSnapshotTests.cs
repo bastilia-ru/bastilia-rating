@@ -80,6 +80,30 @@ public class NewsMessageSnapshotTests : VerifyBase
         return Verify(message.Contents);
     }
 
+    private const string MarkdownWithRareMarkup = """
+        Площадь лагеря 10^2^ м, воды (H~2~O) ==нет==.
+
+        ![Схема лагеря](https://example.com/map.png)
+
+        ^^^
+        | День | Тема |
+        |---|---|
+        | Суббота | Допуски |
+        ^^^ Расписание
+
+        До встречи!
+        """;
+
+    [Fact]
+    public Task BuildMessage_WithRareMarkup_ProducesStableTelegramPost()
+    {
+        var news = new ProjectNews(1, new BastiliaProjectId(2), new UserIdentification(3), "Имя Автора", CreatedAt, MarkdownWithRareMarkup, NewsSendStatus.NotSent, null);
+
+        var message = TelegramTestFactory.CreateMessageBuilder().BuildMessage(news, "Мой проект", "my-project", "rating.bastilia.ru");
+
+        return Verify(message.Contents);
+    }
+
     [Fact]
     public Task RenderMarkdownToTelegramHtml_ProducesStableOutput()
     {
