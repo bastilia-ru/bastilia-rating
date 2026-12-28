@@ -62,10 +62,10 @@ internal sealed class NewsReminderJob(
                     var result = await sender.SendAsync(reminder.Recipient, kind, chunk, today, cancellationToken);
                     if (result == NewsReminderResult.Delivered)
                     {
-                        List<BastiliaProjectId> projectIds = [.. chunk.Select(p => p.BastiliaProjectId)];
+                        // Проект отмечаем один раз за запуск, сколько бы человек ни получили напоминание: от числа отметок зависит пауза.
+                        List<BastiliaProjectId> projectIds = [.. chunk.Select(p => p.BastiliaProjectId).Where(delivered.Add)];
                         // Сразу после отправки: если джоба прервётся, уже отправленное завтра не повторится.
                         await projectService.MarkNewsReminderSent(projectIds, today);
-                        delivered.UnionWith(projectIds);
                     }
                     else if (result == NewsReminderResult.RecipientUnreachable)
                     {
