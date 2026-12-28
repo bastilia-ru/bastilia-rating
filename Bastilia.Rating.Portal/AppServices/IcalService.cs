@@ -19,20 +19,26 @@ namespace Bastilia.Rating.Portal.AppServices
             .. await calendarService.GetCalendarForYear(currentYear + 1)
                 ];
 
+            return Encoding.UTF8.GetBytes(BuildIcalCalendar(items)); //TODO stream
+        }
+
+        internal static string BuildIcalCalendar(IReadOnlyCollection<BastiliaCalendarItem> items)
+        {
             var calendar = new Calendar();
             calendar.AddTimeZone(mskTimeZone);
             calendar.Events.AddRange(items.Select(i => BuildIcalEvent(i, mskTimeZone)));
 
             var serializer = new CalendarSerializer();
-            return Encoding.UTF8.GetBytes(serializer.SerializeToString(calendar) ?? ""); //TODO stream
+            return serializer.SerializeToString(calendar) ?? "";
         }
 
-        private CalendarEvent BuildIcalEvent(BastiliaCalendarItem i, TimeZoneInfo timeZone)
+        private static CalendarEvent BuildIcalEvent(BastiliaCalendarItem i, TimeZoneInfo timeZone)
         {
             return new CalendarEvent
             {
                 Start = new CalDateTime(i.StartDate, time: null, timeZone.Id),
-                End = new CalDateTime(i.EndDate, time: null, timeZone.Id),
+                // EndDate — последний день события, а DTEND по RFC 5545 в событие не входит
+                End = new CalDateTime(i.EndDate.AddDays(1), time: null, timeZone.Id),
                 Summary = i.Name,
                 // TODO добавить ссылку
             };
