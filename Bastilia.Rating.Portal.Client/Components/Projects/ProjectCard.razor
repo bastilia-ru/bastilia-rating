@@ -4,7 +4,16 @@
         <JoinAlert Variation="VariationStyleEnum.Warning">Этот проект удалён.</JoinAlert>
     }
     <div class="project-card">
-        <img class="project-card__icon" src="@Project.ProjectIconUri.AbsoluteUri" width="150" height="150" alt="" />
+        @if (ShowProjectLink)
+        {
+            <a class="project-card__icon" href="@ProjectHref">
+                <img src="@Project.ProjectIconUri.AbsoluteUri" width="150" height="150" alt="Страница проекта" />
+            </a>
+        }
+        else
+        {
+            <img class="project-card__icon" src="@Project.ProjectIconUri.AbsoluteUri" width="150" height="150" alt="" />
+        }
         <div class="project-card__info">
             <h3>
                 @Project.ProjectName
@@ -26,6 +35,10 @@
                 {
                     <JoinButton Href="@($"/project/{Project.BastiliaProjectId.Value}/manage")" Label="Управление проектом" Size="SizeStyleEnum.Small" />
                 }
+                @if (ShowProjectLink)
+                {
+                    <JoinButton Href="@ProjectHref" Label="Вернуться к проекту" Size="SizeStyleEnum.Small" />
+                }
             </div>
         </div>
     </div>
@@ -43,4 +56,10 @@
 
     [Parameter]
     public bool ShowAdminLink { get; set; }
+
+    /// <summary>Кнопка и логотип ведут на страницу проекта. Нужно там, где карточка показана не на ней самой.</summary>
+    [Parameter]
+    public bool ShowProjectLink { get; set; }
+
+    private string ProjectHref => $"/project/{Project.Slug ?? Project.BastiliaProjectId.Value.ToString()}";
 }
