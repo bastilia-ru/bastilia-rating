@@ -40,6 +40,21 @@ public class NewsReminderJobTests
     }
 
     [Fact]
+    public async Task DeliveredToOneOfCoordinators_IsMarked()
+    {
+        var first = CreateMember(1);
+        var second = CreateMember(2);
+        telegram.Sender.OnSend = message => telegram.Sender.Result = message.Target.ChatId == new TelegramChatId(1001)
+            ? new TelegramSendSucceeded(1)
+            : FakeTelegramSender.Failed(TelegramErrorKind.RecipientBlocked, "bot was blocked");
+
+        await Run([CreateProject(1, coordinators: [first, second])], [first, second]);
+
+        telegram.Sender.Messages.Count.ShouldBe(2);
+        projectService.Marked.ShouldBe([(1, Today)]);
+    }
+
+    [Fact]
     public async Task TelegramDisabled_IsNotMarked()
     {
         telegram.Sender.Result = new TelegramSendDisabled();
