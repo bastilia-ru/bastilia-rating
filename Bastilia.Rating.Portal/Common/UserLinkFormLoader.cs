@@ -31,8 +31,10 @@ internal class UserLinkFormLoader(
                 var user = await resolveClient.ResolveUserLink(link);
                 userIds.Add(user.UserId ?? throw new InvalidOperationException("У найденного пользователя нет ID"));
             },
-            // Причину JoinUserLinkEditor уже показал под самой строкой, второй раз её не повторяем.
-            _ => $"Исправьте или удалите строку «{link}»");
+            // Подробный текст JoinUserLinkEditor обычно уже показал под строкой, поэтому здесь причина короткая.
+            // Совсем без неё нельзя: если при вводе joinrpg не отвечал, под строкой осталось «попробуйте ещё раз».
+            exception => $"Исправьте или удалите строку «{link}»: "
+                + (exception is FormatException ? "не удалось её разобрать" : "пользователь не найден"));
         }
 
         userIds = [.. userIds.Distinct()];
