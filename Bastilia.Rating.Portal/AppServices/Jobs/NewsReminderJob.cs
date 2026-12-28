@@ -1,6 +1,7 @@
 using Bastilia.Rating.Domain;
 using Bastilia.Rating.Domain.DomainServices;
 using Bastilia.Rating.Portal.Common.Telegram;
+using JoinRpg.Common.PrimitiveTypes;
 using JoinRpg.Common.WebInfrastructure.Job;
 
 namespace Bastilia.Rating.Portal.AppServices.Jobs;
@@ -27,23 +28,49 @@ internal sealed class NewsReminderJob(
     public async Task RunOnce(CancellationToken cancellationToken)
     {
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
-        var plan = NewsReminderPlanner.CreatePlan(
-            await projectRepository.GetActiveProjects(), await memberRepository.GetAllAsync(), today);
+        var projects = await projectRepository.GetActiveProjects();
+        var members = await memberRepository.GetAllAsync();
+        HashSet<BastiliaProjectId> delivered = [];
+        HashSet<UserIdentification> unreachable = [];
+
+        var plan = NewsReminderPlanner.CreatePlan(projects, members, today);
+        await Send(NewsReminderKind.Coordinator);
+
+        if (unreachable.Count > 0)
+        {
+            // Кто-то из координаторов заблокировал бота: если написать не удалось никому, проект достаётся председателю.
+            plan = NewsReminderPlanner.CreatePlan(
+                [.. projects.Where(p => !delivered.Contains(p.BastiliaProjectId))],
+                [.. members.Where(m => !unreachable.Contains(m.JoinrpgUserId))],
+                today);
+        }
+        await Send(NewsReminderKind.President);
 
         foreach (var project in plan.Unreachable)
         {
-            logger.LogWarning("В проекте {ProjectId} давно нет новостей, но напомнить некому: ни у координаторов, ни у председателя нет привязки Telegram",
+            logger.LogWarning("В проекте {ProjectId} давно нет новостей, но напомнить некому: ни координаторам, ни председателю нельзя написать в Telegram",
                 project.BastiliaProjectId);
         }
 
-        foreach (var reminder in plan.Reminders)
+        async Task Send(NewsReminderKind kind)
         {
-            foreach (var projects in reminder.Projects.Chunk(MaxProjectsInMessage))
+            foreach (var reminder in plan.Reminders.Where(r => r.Kind == kind))
             {
-                if (await sender.SendAsync(reminder.Recipient, reminder.Kind, projects, today, cancellationToken))
+                foreach (var chunk in reminder.Projects.Chunk(MaxProjectsInMessage))
                 {
-                    // Сразу после отправки: если джоба прервётся, уже отправленное завтра не повторится.
-                    await projectService.MarkNewsReminderSent([.. projects.Select(p => p.BastiliaProjectId)], today);
+                    var result = await sender.SendAsync(reminder.Recipient, kind, chunk, today, cancellationToken);
+                    if (result == NewsReminderResult.Delivered)
+                    {
+                        List<BastiliaProjectId> projectIds = [.. chunk.Select(p => p.BastiliaProjectId)];
+                        // Сразу после отправки: если джоба прервётся, уже отправленное завтра не повторится.
+                        await projectService.MarkNewsReminderSent(projectIds, today);
+                        delivered.UnionWith(projectIds);
+                    }
+                    else if (result == NewsReminderResult.RecipientUnreachable)
+                    {
+                        unreachable.Add(reminder.Recipient.JoinrpgUserId);
+                        break;
+                    }
                 }
             }
         }

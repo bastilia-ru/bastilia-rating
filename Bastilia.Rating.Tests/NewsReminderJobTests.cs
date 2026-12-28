@@ -54,6 +54,40 @@ public class NewsReminderJobTests
         projectService.Marked.ShouldBe([(1, Today)]);
     }
 
+    [Theory]
+    [InlineData(TelegramErrorKind.RecipientBlocked, true)]
+    [InlineData(TelegramErrorKind.ChatNotFound, true)]
+    [InlineData(TelegramErrorKind.Forbidden, true)]
+    [InlineData(TelegramErrorKind.TemporaryUnavailable, false)]
+    public async Task CoordinatorFailed_GoesToPresidentOnlyIfUnreachable(TelegramErrorKind error, bool presidentReminded)
+    {
+        var coordinator = CreateMember(1);
+        var president = CreateMember(2, isPresident: true);
+        telegram.Sender.OnSend = message => telegram.Sender.Result = message.Target.ChatId == new TelegramChatId(1001)
+            ? FakeTelegramSender.Failed(error, "error")
+            : new TelegramSendSucceeded(1);
+
+        await Run([CreateProject(1, coordinators: [coordinator])], [coordinator, president]);
+
+        telegram.Sender.Messages.Count.ShouldBe(presidentReminded ? 2 : 1);
+        projectService.Marked.Count.ShouldBe(presidentReminded ? 1 : 0);
+    }
+
+    [Fact]
+    public async Task OneCoordinatorBlockedAnotherReminded_PresidentGetsNothing()
+    {
+        var blocked = CreateMember(1);
+        var reachable = CreateMember(2);
+        telegram.Sender.OnSend = message => telegram.Sender.Result = message.Target.ChatId == new TelegramChatId(1001)
+            ? FakeTelegramSender.Failed(TelegramErrorKind.RecipientBlocked, "bot was blocked")
+            : new TelegramSendSucceeded(1);
+
+        await Run([CreateProject(1, coordinators: [blocked, reachable])], [blocked, reachable, CreateMember(3, isPresident: true)]);
+
+        telegram.Sender.Messages.ShouldNotContain(m => m.Target.ChatId == new TelegramChatId(1003));
+        projectService.Marked.ShouldBe([(1, Today)]);
+    }
+
     [Fact]
     public async Task TelegramDisabled_IsNotMarked()
     {

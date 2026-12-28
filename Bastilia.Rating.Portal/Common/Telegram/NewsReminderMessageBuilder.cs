@@ -59,8 +59,9 @@ public class NewsReminderMessageBuilder(ITelegramHtmlPreparer htmlPreparer)
         {
             (NewsReminderKind.Coordinator, _) => "",
             (_, 0) => ", нет координатора",
-            (_, 1) => ", у координатора не привязан Telegram",
-            _ => ", у координаторов не привязан Telegram",
+            // Telegram не привязан или бот заблокирован
+            (_, 1) => ", координатору не получается написать в Telegram",
+            _ => ", координаторам не получается написать в Telegram",
         };
 
         return $"• {link}: {lastNews}{reason}";

@@ -3,7 +3,7 @@
 &#128240; Давно не было новостей в проектах, где некому напомнить:
 
 • <a href="https://rating.bastilia.ru/project/solveig/news" target="_blank" rel="nofollow">Сольвейг</a>: последняя новость 29 августа 2026 (121 день назад), нет координатора
-• <a href="https://rating.bastilia.ru/project/mayak/news" target="_blank" rel="nofollow">Маяк</a>: новостей ещё не было, у координатора не привязан Telegram
-• <a href="https://rating.bastilia.ru/project/vestnik/news" target="_blank" rel="nofollow">Вестник</a>: последняя новость 6 ноября 2026 (52 дня назад), у координаторов не привязан Telegram
+• <a href="https://rating.bastilia.ru/project/mayak/news" target="_blank" rel="nofollow">Маяк</a>: новостей ещё не было, координатору не получается написать в Telegram
+• <a href="https://rating.bastilia.ru/project/vestnik/news" target="_blank" rel="nofollow">Вестник</a>: последняя новость 6 ноября 2026 (52 дня назад), координаторам не получается написать в Telegram
 
 Назначь координатора или напиши новость за него: нажми на название проекта. Если новости нужны реже или напоминать вообще не надо, поменяй это в настройках проекта.
