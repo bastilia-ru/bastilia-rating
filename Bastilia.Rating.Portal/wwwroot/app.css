@@ -1,14 +1,13 @@
 /*
- * Общие стили сайта. Работают и с Bootstrap, и с базовым слоем JoinRpg.Common.WebComponents
- * (см. UiStylesOptions). Цвета — переменные палитры пакета (css/variations.css).
+ * Общие стили сайта поверх базового слоя JoinRpg.Common.WebComponents.
+ * Цвета — переменные палитры пакета (css/variations.css).
  *
  * Классы для страниц — то, чего нет среди компонентов пакета:
  *   bastilia-muted        — приглушённый второстепенный текст: дата, пояснение, подпись.
  *                           Мельче — вместе с <small>: <small class="bastilia-muted">…</small>.
  *   bastilia-cards        — ряд карточек с переносом: <div class="bastilia-cards"> вокруг JoinPanel
  *                           и других карточек. Карточки шириной до 28rem, в ряду одной высоты;
- *                           отступы между ними задаёт ряд, поэтому margin из style у карточек
- *                           нужно убрать, иначе отступы сложатся.
+ *                           отступы между ними задаёт ряд, свой margin карточкам не нужен.
  *   bastilia-table        — полосатая таблица во всю ширину: <QuickGrid Class="bastilia-table">
  *                           или обычный <table class="bastilia-table">.
  *   bastilia-table-scroll — обёртка вокруг широкой таблицы: на телефоне прокручивается она,
