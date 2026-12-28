@@ -23,7 +23,7 @@ dotnet run --project ./Bastilia.Rating.UiTests -- president
 |---|---|
 | `--port 5391` | постоянный порт; по умолчанию — любой свободный |
 | `--no-browser` | только напечатать адрес |
-| `--set UiStyles:WithoutBootstrap=true` | настройка портала, можно несколько раз |
+| `--set Раздел:Ключ=значение` | настройка портала поверх `appsettings.json`, можно несколько раз |
 
 Копий можно запустить несколько: база и порт у каждой свои.
 
@@ -54,7 +54,6 @@ dotnet test ./Bastilia.Rating.UiTests --filter "FullyQualifiedName~Pages"     # 
 
 ```bash
 dotnet test ./Bastilia.Rating.UiTests --filter "FullyQualifiedName~ScreenshotTests"
-UiStyles__WithoutBootstrap=true dotnet test ./Bastilia.Rating.UiTests --filter "FullyQualifiedName~ScreenshotTests"
 ```
 
 Данные от запуска к запуску одинаковы, но портал живёт по часам компьютера: сегодняшняя дата в формах, «7 дней назад» у новостей.

@@ -12,7 +12,7 @@ internal static class ManualRun
         Роли: guest, member, coordinator, president (по умолчанию), admin
           --port 5391                         порт, по умолчанию любой свободный
           --no-browser                        не открывать браузер
-          --set UiStyles:WithoutBootstrap=true   настройка портала, можно несколько раз
+          --set Раздел:Ключ=значение          настройка портала, можно несколько раз
         """;
 
     private static async Task<int> Main(string[] args)

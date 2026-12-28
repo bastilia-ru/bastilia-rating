@@ -1,5 +1,3 @@
-@using Microsoft.Extensions.Options
-@inject IOptions<UiStylesOptions> UiStyles
 <!DOCTYPE html>
 <html lang="ru">
 
@@ -8,18 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
 
-    @* Временный выбор, удаляется в #357: останется только ветка WithoutBootstrap. *@
-    @if (UiStyles.Value.WithoutBootstrap)
-    {
-        <link rel="stylesheet" href="@Assets["_content/JoinRpg.Common.WebComponents/css/join-reset.css"]" />
-        <link rel="stylesheet" href="@Assets["_content/JoinRpg.Common.WebComponents/css/join-base.css"]" />
-        <link rel="stylesheet" href="@Assets["_content/JoinRpg.Common.WebComponents/css/roboto.css"]" />
-    }
-    else
-    {
-        <link rel="stylesheet" href="@Assets["lib/bootstrap/dist/css/bootstrap.min.css"]" />
-        <link rel="stylesheet" href="@Assets["app-bootstrap.css"]" />
-    }
+    <link rel="stylesheet" href="@Assets["_content/JoinRpg.Common.WebComponents/css/join-reset.css"]" />
+    <link rel="stylesheet" href="@Assets["_content/JoinRpg.Common.WebComponents/css/join-base.css"]" />
+    <link rel="stylesheet" href="@Assets["_content/JoinRpg.Common.WebComponents/css/roboto.css"]" />
     <link rel="stylesheet" href="@Assets["_content/JoinRpg.Common.WebComponents/css/join-components.css"]" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <link rel="stylesheet" href="@Assets["Bastilia.Rating.Portal.styles.css"]" />

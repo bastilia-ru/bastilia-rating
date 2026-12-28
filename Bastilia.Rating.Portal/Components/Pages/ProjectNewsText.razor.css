@@ -32,16 +32,11 @@
         margin: 0 0 0.75rem;
         padding-left: 1rem;
         border-left: 4px solid var(--join-table-border);
-        font-size: inherit;
     }
 
-    /* Картинки, видео, таблицы и код не растягивают страницу на телефоне */
-    .project-news-text ::deep :is(img, iframe) {
+    /* Видео, таблицы и код не растягивают страницу на телефоне; картинки и так не шире страницы */
+    .project-news-text ::deep iframe {
         max-width: 100%;
-    }
-
-    .project-news-text ::deep img {
-        height: auto;
     }
 
     .project-news-text ::deep :is(table, pre) {
