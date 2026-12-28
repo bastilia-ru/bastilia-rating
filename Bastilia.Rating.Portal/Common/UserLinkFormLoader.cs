@@ -30,7 +30,9 @@ internal class UserLinkFormLoader(
             {
                 var user = await resolveClient.ResolveUserLink(link);
                 userIds.Add(user.UserId ?? throw new InvalidOperationException("У найденного пользователя нет ID"));
-            });
+            },
+            // Причину JoinUserLinkEditor уже показал под самой строкой, второй раз её не повторяем.
+            _ => $"Исправьте или удалите строку «{link}»");
         }
 
         userIds = [.. userIds.Distinct()];
@@ -40,14 +42,15 @@ internal class UserLinkFormLoader(
             {
                 await CollectErrors(userId.Value.ToString(), errors, async () =>
                     _ = await userImportService.ImportUser(userId)
-                        ?? throw new HttpRequestException("joinrpg вернул пустой ответ о пользователе"));
+                        ?? throw new HttpRequestException("joinrpg вернул пустой ответ о пользователе"),
+                    exception => exception.Message);
             }
         }
 
         return errors.Count == 0 ? new UserLinkFormResult(userIds, []) : new UserLinkFormResult([], errors);
     }
 
-    private async Task CollectErrors(string userLink, List<string> errors, Func<Task> action)
+    private async Task CollectErrors(string userLink, List<string> errors, Func<Task> action, Func<Exception, string> describeRejection)
     {
         try
         {
@@ -56,7 +59,7 @@ internal class UserLinkFormLoader(
         // У этих исключений текст написан для пользователя, см. UserLinkResolveClient.
         catch (Exception exception) when (exception is FormatException or ServerProblemException)
         {
-            errors.Add(exception.Message);
+            errors.Add(describeRejection(exception));
         }
         // Сбой связи, таймаут joinrpg или страница с ошибкой вместо JSON.
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException)

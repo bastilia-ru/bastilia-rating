@@ -44,7 +44,7 @@
                 <JoinTextInput @bind-Value="Model!.ProjectUri" />
             </JoinFormRowFor>
             <JoinFormRowFor For="() => Model!.Coordinators">
-                <JoinUserLinkEditor Multiple="true" @bind-Values="Model!.Coordinators" />
+                <UserLinksInput @bind-Values="Model!.Coordinators" />
             </JoinFormRowFor>
             <JoinFormRowFor For="() => Model!.StartDate">
                 <JoinDatePicker @bind-Value="Model!.StartDate" />
@@ -171,8 +171,7 @@
         [Display(Name = "Ссылка на проект")]
         public string ProjectUri { get; set; } = "";
 
-        [Display(Name = "Координаторы проекта",
-            Description = "ID пользователя, короткий ник из адресной строки (1 или leotsarev) или ссылка на профиль в джойне или тут")]
+        [Display(Name = "Координаторы проекта", Description = UserLinksInput.Description)]
         public IReadOnlyList<string> Coordinators { get; set; } = [];
 
         [Display(Name = "Дата начала")]

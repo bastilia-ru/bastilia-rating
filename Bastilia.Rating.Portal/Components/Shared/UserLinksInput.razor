@@ -1,6 +1,6 @@
 @*
     JoinUserLinkEditor, в который можно вставить список столбиком — так выдают ачивку сразу многим. Сам он однострочный:
-    браузер склеил бы строки («1» и «42» стали бы «142»), и ачивка могла бы уйти чужому человеку.
+    браузер склеил бы строки («1» и «42» стали бы «142»), и ачивку или права координатора мог бы получить чужой человек.
 *@
 @using System.Linq.Expressions
 @implements IDisposable
@@ -16,6 +16,10 @@
 </div>
 
 @code {
+    /// <summary>Подсказка к полю: что можно ввести.</summary>
+    internal const string Description =
+        "ID пользователя, короткий ник из адресной строки (1 или leotsarev) или ссылка на профиль в джойне или тут. Каждого — в отдельной строке, можно вставить сразу список";
+
     [Parameter, EditorRequired]
     public IReadOnlyList<string> Values { get; set; } = [];
 
@@ -46,7 +50,7 @@
         try
         {
             await using var module = await jsRuntime.InvokeAsync<IJSObjectReference>("import",
-                $"./{Assets["Components/Pages/ProjectManage/UserLinksInput.razor.js"]}");
+                $"./{Assets["Components/Shared/UserLinksInput.razor.js"]}");
             await module.InvokeVoidAsync("handleListPaste", root, self);
         }
         catch (JSException exception)
