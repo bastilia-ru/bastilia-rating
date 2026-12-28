@@ -9,6 +9,9 @@ namespace Bastilia.Rating.UiTests.Browser;
 /// </summary>
 public partial class InteractionTests(PortalFixture fixture) : IClassFixture<PortalFixture>
 {
+    /// <summary>Строки поля «Координаторы»: само поле узнаём по скрытому инпуту с именем свойства.</summary>
+    private const string CoordinatorRows = "main form div:has(> input[type=hidden][name$=Coordinators]) > fieldset input";
+
     [Fact]
     public async Task Coordinator_PublishesNews()
     {
@@ -41,6 +44,45 @@ public partial class InteractionTests(PortalFixture fixture) : IClassFixture<Por
         await browser.Page.Locator("main form button[type=submit]").ClickAsync();
         await Assertions.Expect(browser.Page).ToHaveURLAsync(ManageUrl());
         await browser.WaitForInteractive();
+        await browser.ShouldHaveNoProblems();
+    }
+
+    [Fact]
+    public async Task President_PastesCoordinatorListOnCreatePage()
+    {
+        await using var browser = await fixture.OpenBrowserPage(TestRole.President);
+        var rows = browser.Page.Locator(CoordinatorRows);
+
+        await browser.Goto("/projects/create");
+        await Assertions.Expect(rows).ToHaveCountAsync(1);
+        // Обработчик вставки подключается чуть позже самой формы: повторяем, пока он не перехватит событие.
+        await browser.Page.WaitForFunctionAsync("""
+            input => {
+                const clipboardData = new DataTransfer();
+                clipboardData.setData('text', '1\n42');
+                return !input.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+            }
+            """, await rows.ElementHandleAsync());
+
+        // Последняя строка пустая — для следующего пользователя.
+        await Assertions.Expect(rows).ToHaveCountAsync(3);
+        await Assertions.Expect(rows.Nth(0)).ToHaveValueAsync("1");
+        await Assertions.Expect(rows.Nth(1)).ToHaveValueAsync("42");
+        await browser.ShouldHaveNoProblems();
+    }
+
+    [Fact]
+    public async Task UnknownCoordinatorOnCreatePage_ReasonShownOnce()
+    {
+        await using var browser = await fixture.OpenBrowserPage(TestRole.President);
+        var rows = browser.Page.Locator(CoordinatorRows);
+
+        await browser.Goto("/projects/create");
+        await rows.First.FillAsync("no-such-user");
+        await browser.Page.Locator("main form button[type=submit]").ClickAsync();
+
+        await Assertions.Expect(rows.First).ToHaveAttributeAsync("aria-invalid", "true");
+        await Assertions.Expect(browser.Page.Locator("main").GetByText("«no-such-user» не найден")).ToHaveCountAsync(1);
         await browser.ShouldHaveNoProblems();
     }
 

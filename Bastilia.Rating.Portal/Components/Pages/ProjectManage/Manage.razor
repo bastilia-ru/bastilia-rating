@@ -104,9 +104,6 @@
 </div>
 
 @code {
-    internal const string UserLinksDescription =
-        "ID пользователя, короткий ник из адресной строки (1 или leotsarev) или ссылка на профиль в джойне или тут. Каждого — в отдельной строке, можно вставить сразу список";
-
     [Parameter]
     public string? ProjectId { get; set; }
 
@@ -185,7 +182,7 @@
     {
         public const string NoUsersMessage = "Укажите хотя бы одного пользователя";
 
-        [Display(Name = "Пользователи", Description = UserLinksDescription)]
+        [Display(Name = "Пользователи", Description = UserLinksInput.Description)]
         [MinLength(1, ErrorMessage = NoUsersMessage)]
         public IReadOnlyList<string> Users { get; set; } = [];
 
