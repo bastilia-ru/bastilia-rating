@@ -76,12 +76,24 @@ jobs:
     - name: Test
       run: dotnet test -c Release --logger trx --results-directory ./TestResults
 
+    # Шаг Test этот проект пропускает. Chrome и Docker есть в образе ubuntu-24.04.
+    - name: UI tests
+      run: dotnet test ./Bastilia.Rating.UiTests/Bastilia.Rating.UiTests.csproj -c Release --logger trx --results-directory ./TestResults
+
     - name: Save test results to artifacts
       uses: actions/upload-artifact@v7  # upload test results
       if: success() || failure()        # run this step even if previous step failed
       with:
         name: test-results
         path: TestResults
+
+    - name: Save UI screenshots to artifacts
+      uses: actions/upload-artifact@v7
+      if: success() || failure()
+      with:
+        name: ui-screenshots
+        path: artifacts/ui-screenshots
+        if-no-files-found: ignore
 
     #Rest of the pipeline implies write api privileges and can't be run on PRs
 
