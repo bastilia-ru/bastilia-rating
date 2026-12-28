@@ -3,6 +3,9 @@ using JoinRpg.Common.PrimitiveTypes;
 using JoinRpg.Common.Telegram;
 using JoinRpg.Common.WebInfrastructure.HtmlSanitize;
 using Markdig;
+using Markdig.Extensions.Tables;
+using Markdig.Renderers;
+using Markdig.Renderers.Html;
 using Microsoft.AspNetCore.Components;
 
 namespace Bastilia.Rating.Portal.Common.Telegram;
@@ -52,16 +55,29 @@ public partial class NewsHtmlRenderer(ITelegramHtmlPreparer htmlPreparer, IJoinS
     /// Для сайта не подходит: блоки в нём разделены переводами строк, а не тегами.
     /// </summary>
     public TelegramHtmlString RenderMarkdownToTelegramHtml(string markdown)
-        => htmlPreparer.Prepare(RenderMarkdownToHtml(markdown));
+        => htmlPreparer.Prepare(RenderMarkdownToUnsafeTelegramHtml(markdown));
 
     /// <summary>
     /// HTML-фрагмент новости <b>без санитизации</b>: только для сборки сообщения, которое
     /// затем целиком проходит через <see cref="ITelegramHtmlPreparer"/> (см. <see cref="NewsMessageBuilder"/>),
-    /// и для методов выше, которые санитизируют его сами. Поэтому internal — снаружи сборки доступен только санитизированный вариант.
+    /// и для метода выше, который санитизирует его сам. Поэтому internal — снаружи сборки доступен только санитизированный вариант.
     /// </summary>
     /// <remarks>
-    /// Блочные теги (абзацы, списки) не трогаем: переносы и маркеры пунктов вместо них ставит preparer.
+    /// Заголовки и таблицы preparer удалил бы вместе с текстом, поэтому сразу выводим их абзацами.
+    /// Абзацы, списки и цитаты не трогаем: переносы и маркеры пунктов вместо них ставит preparer.
+    /// Редкие теги расширений Markdig (<c>sup</c>, <c>sub</c>, <c>mark</c>, <c>figure</c>) он по-прежнему вырезает с текстом.
     /// </remarks>
-    internal string RenderMarkdownToHtml(string markdown)
+    internal string RenderMarkdownToUnsafeTelegramHtml(string markdown)
+    {
+        using var writer = new StringWriter();
+        var renderer = new HtmlRenderer(writer);
+        MarkdownPipeline.Setup(renderer);
+        renderer.ObjectRenderers.ReplaceOrAdd<HeadingRenderer>(new TelegramHeadingRenderer());
+        renderer.ObjectRenderers.ReplaceOrAdd<HtmlTableRenderer>(new TelegramTableRenderer());
+        renderer.Render(Markdown.Parse(markdown, MarkdownPipeline));
+        return writer.ToString();
+    }
+
+    private static string RenderMarkdownToHtml(string markdown)
         => Markdown.ToHtml(markdown, MarkdownPipeline);
 }

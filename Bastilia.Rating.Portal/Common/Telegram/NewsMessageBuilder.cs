@@ -20,7 +20,7 @@ public partial class NewsMessageBuilder(NewsHtmlRenderer htmlRenderer, ITelegram
         var footer = $"— {WebUtility.HtmlEncode(news.AuthorName)} · <a href=\"https://{ratingHost}/project/{linkTarget}\">{ratingHost}/project/{linkTarget}</a>";
 
         var bodyLimit = TelegramMessageLimit - VisibleLength(header) - VisibleLength(footer) - (2 * Separator.Length);
-        var body = TruncateBody(htmlRenderer.RenderMarkdownToHtml(news.Text), bodyLimit);
+        var body = TruncateBody(htmlRenderer.RenderMarkdownToUnsafeTelegramHtml(news.Text), bodyLimit);
 
         // Финальная подготовка всего сообщения: санитизирует header/footer и тело. Тело уже
         // сокращено так, что всё сообщение укладывается в лимит, и preparer его не режет.

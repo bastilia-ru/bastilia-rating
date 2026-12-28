@@ -53,6 +53,33 @@ public class NewsMessageSnapshotTests : VerifyBase
         return Verify(message.Contents);
     }
 
+    private const string MarkdownWithHeadingsAndTable = """
+        # Открыт набор
+
+        Программа готова, приезжайте!
+
+        ## Как записаться: [правила](https://example.com/rules)
+
+        Напишите координатору.
+
+        | День | Тема |
+        |---|---|
+        | Суббота | **Допуски** |
+        | Воскресенье | Разбор <полётов> |
+
+        До встречи!
+        """;
+
+    [Fact]
+    public Task BuildMessage_WithHeadingsAndTable_ProducesStableTelegramPost()
+    {
+        var news = new ProjectNews(1, new BastiliaProjectId(2), new UserIdentification(3), "Имя Автора", CreatedAt, MarkdownWithHeadingsAndTable, NewsSendStatus.NotSent, null);
+
+        var message = TelegramTestFactory.CreateMessageBuilder().BuildMessage(news, "Мой проект", "my-project", "rating.bastilia.ru");
+
+        return Verify(message.Contents);
+    }
+
     [Fact]
     public Task RenderMarkdownToTelegramHtml_ProducesStableOutput()
     {

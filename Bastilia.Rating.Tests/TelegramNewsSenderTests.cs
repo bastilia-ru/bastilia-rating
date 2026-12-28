@@ -28,8 +28,8 @@ public class TelegramNewsSenderTests : IDisposable
             && (reason == null || Equals(m.Tags.GetValueOrDefault("reason"), reason))
             && (retryable == null || Equals(m.Tags.GetValueOrDefault("retryable"), retryable)));
 
-    private static ProjectNews CreateNews() =>
-        new(1, new BastiliaProjectId(2), new UserIdentification(3), "Имя Автора", DateTimeOffset.UtcNow, "**текст**", NewsSendStatus.NotSent, null);
+    private static ProjectNews CreateNews(string text = "**текст**") =>
+        new(1, new BastiliaProjectId(2), new UserIdentification(3), "Имя Автора", DateTimeOffset.UtcNow, text, NewsSendStatus.NotSent, null);
 
     private static BastiliaTelegramOptions ChatOptions() => new() { ChatId = new TelegramChatId(100) };
 
@@ -138,6 +138,21 @@ public class TelegramNewsSenderTests : IDisposable
             && Equals(m.Tags.GetValueOrDefault("kind"), "news")
             && Equals(m.Tags.GetValueOrDefault("result"), "success")
             && (m.Tags.ContainsKey("reason") || m.Tags.ContainsKey("retryable")));
+    }
+
+    [Fact]
+    public async Task Resend_SendsSameTextWithHeadingAndTable()
+    {
+        var factory = new FakeTelegramServiceFactory();
+        var sender = CreateSender(ChatOptions(), factory);
+        var news = CreateNews("# Открыт **набор**\n\n| а | б |\n|---|---|\n| 1 | 2 |");
+
+        await sender.Send(news, "Мой проект", "my-project");
+        await sender.Send(news with { SendStatus = NewsSendStatus.Failed, TelegramError = "internal error" }, "Мой проект", "my-project");
+
+        factory.Sender.Messages.Count.ShouldBe(2);
+        factory.Sender.Messages[0].Text.ShouldContain("\n\n<b>Открыт набор</b>\n\n<b>а | б</b>\n1 | 2\n\n");
+        factory.Sender.Messages[1].Text.ShouldBe(factory.Sender.Messages[0].Text);
     }
 
     [Fact]
