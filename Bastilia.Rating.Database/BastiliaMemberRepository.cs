@@ -71,7 +71,7 @@ internal class BastiliaMemberRepository(IDbContextFactory<AppDbContext> contextF
             .ToArrayAsync();
 
         return [
-            ..birthdays.Select(b => new BastiliaCalendarItem(BastiliaCalendarItemType.Birthday, new DateOnly(year, b.BirthDay.Month, b.BirthDay.Day), b.Username, b.JoinRpgUserId)),
+            ..birthdays.Select(b => new BastiliaCalendarItem(BastiliaCalendarItemType.Birthday, GetBirthdayInYear(b.BirthDay, year), b.Username, b.JoinRpgUserId)),
             ..clubEvents.Select(ToCalendarItem)
             ];
     }
@@ -110,6 +110,12 @@ internal class BastiliaMemberRepository(IDbContextFactory<AppDbContext> contextF
                             .Include(u => u.Achievements)
                                 .ThenInclude(a => a.RemovedByUser);
     }
+
+    /// <summary>
+    /// День рождения в указанном году. Рождённые 29 февраля в невисокосный год празднуют 28 февраля:
+    /// <see cref="DateOnly.AddYears"/> сам сдвигает несуществующую дату.
+    /// </summary>
+    internal static DateOnly GetBirthdayInYear(DateOnly birthDay, int year) => birthDay.AddYears(year - birthDay.Year);
 
     internal static BastiliaCalendarItem ToCalendarItem(Entities.ClubEvent e)
     {
