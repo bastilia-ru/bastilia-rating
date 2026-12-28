@@ -45,6 +45,17 @@ public class PageContentTests(PortalFixture fixture)
         html.Contains("value=\"XS\"").ShouldBe(isShown);
     }
 
+    [Theory]
+    [InlineData("/project/4/manage", "/project/letnyaya-shkola")]
+    [InlineData("/project/3/manage", "/project/3")]
+    public async Task ManagePage_LinksBackToProject(string managePath, string projectPath)
+    {
+        string html = await (await fixture.GetClient(TestRole.President)).GetPage(managePath);
+
+        // Логотип и кнопка
+        html.Split($"href=\"{projectPath}\"").Length.ShouldBe(3);
+    }
+
     [Fact]
     public async Task Api_ReturnsData()
     {
