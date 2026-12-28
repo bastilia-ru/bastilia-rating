@@ -145,4 +145,39 @@ public class NewsHtmlRendererTests
     [InlineData("+---+---+\n| а | - б |\n| в | - г |\n+---+---+", "а в | б г")] // ячейки из нескольких строк
     public void Table_BecomesLinesOfText(string markdown, string expected)
         => Render(markdown).ShouldBe(expected);
+
+    [Theory]
+    [InlineData("10^2^ и H~2~O", "10^2 и H2O")]
+    [InlineData("это ==важный== текст", "это важный текст")]
+    [InlineData("==**важный** текст==", "<strong>важный</strong> текст")]
+    [InlineData("# 10^2^ ==важных== дел", "<b>10^2 важных дел</b>")]
+    [InlineData("| м^2^ |\n|---|\n| ==5== |", "<b>м^2</b>\n5")]
+    [InlineData("`10^2^ <sup>`", "<code>10^2^ &lt;sup&gt;</code>")]
+    [InlineData("++новое++ и ~~старое~~", "<ins>новое</ins> и <del>старое</del>")]
+    [InlineData("\"\"цитата\"\"", "цитата")]
+    [InlineData("*[ТО]: пояснение\n\nпро ТО", "про ТО")]
+    [InlineData("слово\n: объяснение", "слово\n\nобъяснение")]
+    [InlineData("до\n\n^^ сноска\n\nпосле", "до\n\nсноска\n\nпосле")]
+    [InlineData("==текст=={onclick=alert(1)}", "текст")]
+    public void TagsUnknownToTelegram_DoNotLoseText(string markdown, string expected)
+        => Render(markdown).ShouldBe(expected);
+
+    [Theory]
+    [InlineData("до\n\n^^^\n# Набор\n^^^ подпись\n\nпосле", "до\n\n<b>Набор</b>\n\nподпись\n\nпосле")]
+    [InlineData("^^^\n| а | б |\n|---|---|\n| 1 | 2 |\n^^^", "<b>а | б</b>\n1 | 2")]
+    [InlineData("^^^\n![афиша](https://example.com/a.png)\n^^^ подпись", "афиша\n\nподпись")]
+    public void Figure_KeepsContentAndCaption(string markdown, string expected)
+        => Render(markdown).ShouldBe(expected);
+
+    [Theory]
+    [InlineData("до ![афиша](https://example.com/a.png \"титул\") после", "до афиша после")]
+    [InlineData("![**афиша** 5 < 6 & <b>7</b>](https://example.com/a.png)", "<strong>афиша</strong> 5 &lt; 6 &amp; &lt;b&gt;7&lt;/b&gt;")]
+    [InlineData("# ![**афиша**](https://example.com/a.png)", "<b>афиша</b>")]
+    [InlineData("[![набор](https://example.com/a.png)](https://example.com)", Link)]
+    [InlineData("![афиша][a]\n\n[a]: https://example.com/a.png", "афиша")]
+    [InlineData("![запись](https://www.youtube.com/watch?v=abc)", "запись")]
+    [InlineData("![запись](https://example.com/a.mp4)", "запись")]
+    [InlineData("до\n\n![](https://example.com/a.png)\n\nпосле", "до\n\nпосле")]
+    public void Image_BecomesCaption(string markdown, string expected)
+        => Render(markdown).ShouldBe(expected);
 }

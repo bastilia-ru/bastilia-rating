@@ -6,6 +6,7 @@ using Markdig;
 using Markdig.Extensions.Tables;
 using Markdig.Renderers;
 using Markdig.Renderers.Html;
+using Markdig.Renderers.Html.Inlines;
 using Microsoft.AspNetCore.Components;
 
 namespace Bastilia.Rating.Portal.Common.Telegram;
@@ -23,32 +24,38 @@ public partial class NewsHtmlRenderer(ITelegramHtmlPreparer htmlPreparer, IJoinS
     /// поэтому его можно выводить на страницу как есть.
     /// </summary>
     public MarkupString RenderMarkdownToSiteHtml(string markdown)
-        => new(siteSanitizer.Sanitize(ReplaceTagsUnknownToSanitizer(RenderMarkdownToHtml(markdown))));
+        => new(siteSanitizer.Sanitize(TagUnknownToSiteSanitizerRegex().Replace(RenderMarkdownToHtml(markdown), ReplaceUnknownTag)));
 
     /// <summary>
-    /// Санитайзер выбрасывает незнакомые ему теги вместе с текстом внутри: <c>~~зачёркнутое~~</c>
-    /// или <c>###### заголовок</c> пропали бы целиком. Заменяем теги с текстом, которые выдаёт Markdig, на
-    /// разрешённые. Только до санитизации: последнее слово всегда за санитайзером.
-    /// Галочки чек-листов и видео (кроме YouTube) он по-прежнему вырезает.
+    /// Санитайзер сайта и preparer Telegram выбрасывают незнакомые им теги вместе с текстом внутри:
+    /// <c>==выделенное==</c> или <c>10^2^</c> потеряли бы текст. Заменяем теги с текстом, которые выдаёт Markdig,
+    /// на разрешённые. Только до санитизации: последнее слово всегда за санитайзером.
+    /// Галочки чек-листов и видео (на сайте — кроме YouTube) он по-прежнему вырезает.
     /// </summary>
-    private static string ReplaceTagsUnknownToSanitizer(string html)
-        => TagUnknownToSanitizerRegex().Replace(html, match =>
+    private static string ReplaceUnknownTag(Match match)
+    {
+        var replacement = match.Groups["tag"].Value switch
         {
-            var replacement = match.Groups["tag"].Value switch
-            {
-                "del" => "s",
-                "h6" => "h5",
-                "dl" or "figure" => "div",
-                "dt" or "dd" or "figcaption" or "footer" => "p",
-                _ => "span",
-            };
-            // Верхний индекс без тега слился бы с текстом: 10² читалось бы как 102.
-            var prefix = match.Value.StartsWith("<sup", StringComparison.Ordinal) ? "^" : string.Empty;
-            return $"<{match.Groups["slash"].Value}{replacement}>{prefix}";
-        });
+            "del" => "s",
+            "h6" => "h5",
+            "dl" or "figure" => "div",
+            "dt" or "dd" or "figcaption" or "footer" => "p",
+            _ => "span",
+        };
+        // Верхний индекс без тега слился бы с текстом: 10² читалось бы как 102.
+        var prefix = match.Value.StartsWith("<sup", StringComparison.Ordinal) ? "^" : string.Empty;
+        return $"<{match.Groups["slash"].Value}{replacement}>{prefix}";
+    }
 
-    [GeneratedRegex("<(?<slash>/?)(?<tag>del|h6|dl|dt|dd|figure|figcaption|footer|ins|mark|sub|sup|abbr|cite)(?=[ >])[^>]*>")]
-    private static partial Regex TagUnknownToSanitizerRegex();
+    /// <summary>Теги, которых не знают ни сайт, ни Telegram.</summary>
+    private const string UnknownTags = "dl|dt|dd|figure|figcaption|footer|mark|sub|sup|abbr|cite";
+
+    [GeneratedRegex($"<(?<slash>/?)(?<tag>del|h6|ins|{UnknownTags})(?=[ >])[^>]*>")]
+    private static partial Regex TagUnknownToSiteSanitizerRegex();
+
+    // del и ins Telegram понимает сам, а заголовков в HTML для него не бывает.
+    [GeneratedRegex($"<(?<slash>/?)(?<tag>{UnknownTags})(?=[ >])[^>]*>")]
+    private static partial Regex TagUnknownToTelegramRegex();
 
     /// <summary>
     /// Готовый к показу Telegram HTML новости (санитизирован и сокращён до лимита Telegram).
@@ -63,9 +70,9 @@ public partial class NewsHtmlRenderer(ITelegramHtmlPreparer htmlPreparer, IJoinS
     /// и для метода выше, который санитизирует его сам. Поэтому internal — снаружи сборки доступен только санитизированный вариант.
     /// </summary>
     /// <remarks>
-    /// Заголовки и таблицы preparer удалил бы вместе с текстом, поэтому сразу выводим их абзацами.
+    /// Заголовки и таблицы preparer удалил бы вместе с текстом, поэтому сразу выводим их абзацами,
+    /// вместо картинки и видео — подпись, а незнакомые Telegram теги заменяем (<see cref="ReplaceUnknownTag"/>).
     /// Абзацы, списки и цитаты не трогаем: переносы и маркеры пунктов вместо них ставит preparer.
-    /// Редкие теги расширений Markdig (<c>sup</c>, <c>sub</c>, <c>mark</c>, <c>figure</c>) он по-прежнему вырезает с текстом.
     /// </remarks>
     internal string RenderMarkdownToUnsafeTelegramHtml(string markdown)
     {
@@ -74,8 +81,9 @@ public partial class NewsHtmlRenderer(ITelegramHtmlPreparer htmlPreparer, IJoinS
         MarkdownPipeline.Setup(renderer);
         renderer.ObjectRenderers.ReplaceOrAdd<HeadingRenderer>(new TelegramHeadingRenderer());
         renderer.ObjectRenderers.ReplaceOrAdd<HtmlTableRenderer>(new TelegramTableRenderer());
+        renderer.ObjectRenderers.ReplaceOrAdd<LinkInlineRenderer>(new TelegramLinkRenderer());
         renderer.Render(Markdown.Parse(markdown, MarkdownPipeline));
-        return writer.ToString();
+        return TagUnknownToTelegramRegex().Replace(writer.ToString(), ReplaceUnknownTag);
     }
 
     private static string RenderMarkdownToHtml(string markdown)
