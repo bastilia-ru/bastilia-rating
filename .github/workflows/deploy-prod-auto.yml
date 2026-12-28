@@ -14,8 +14,10 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       actions: read
+      contents: read # compare API
     outputs:
       version: ${{ steps.read.outputs.version }}
+      should_deploy: ${{ steps.order.outputs.should-deploy }}
     steps:
       - name: Download image version
         uses: actions/download-artifact@v8
@@ -35,8 +37,18 @@ jobs:
           fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
 
+      # Сборки пачки из merge queue идут параллельно и заканчиваются в любом порядке: без этой проверки
+      # медленная сборка старого коммита откатывает прод.
+      # Шаг последний, чтобы между проверкой и стартом deploy прошло как можно меньше времени.
+      # Упавший deploy перезапускать через «Re-run all jobs»: «Re-run failed jobs» возьмёт прежний ответ этой проверки.
+      # Намеренно выкатить старую версию можно через deploy-prod.yml.
+      - name: Skip if newer commit is already built
+        id: order
+        uses: joinrpg/deploy-actions/check-newer-build@v1
+
   deploy:
     needs: version
+    if: ${{ needs.version.outputs.should_deploy == 'true' }}
     # concurrency на джобе, а не на workflow: иначе прогон по сборке, у которой очередь отменила publish,
     # оборвал бы идущий деплой и сам ничего не задеплоил.
     concurrency:
