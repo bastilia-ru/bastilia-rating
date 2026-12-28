@@ -34,6 +34,7 @@
     <PackageVersion Include="JoinRpg.Common.KogdaIgraClient" Version="$(JoinRpgCommonPackagesVersion)" />
     <PackageVersion Include="JoinRpg.Common.PrimitiveTypes.SourceGenerator" Version="$(JoinRpgCommonPackagesVersion)" />
     <PackageVersion Include="OpenIddict.EntityFrameworkCore" Version="7.10.1" />
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(DotNetPackagesVersion)" />
     <PackageVersion Include="Markdig" Version="1.8.0" />
     <PackageVersion Include="JoinRpg.Common.WebInfrastructure.Interfaces" Version="$(JoinRpgCommonPackagesVersion)" />
     <PackageVersion Include="JoinRpg.Common.Telegram" Version="$(JoinRpgCommonPackagesVersion)" />

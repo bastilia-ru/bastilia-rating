@@ -17,6 +17,7 @@ updates:
           - "System.Text.Json"
           - "System.Net.Http.Json"
           - "Microsoft.AspNetCore.*"
+          - "Microsoft.Bcl.*"
       efcore:
         patterns:
           - "Microsoft.EntityFrameworkCore*"
