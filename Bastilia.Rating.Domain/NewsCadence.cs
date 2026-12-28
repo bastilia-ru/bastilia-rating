@@ -34,4 +34,13 @@ public static class NewsCadenceExtensions
             NewsCadence.Yearly => 365,
             _ => throw new ArgumentOutOfRangeException(nameof(cadence), cadence, null)
         };
+
+    /// <summary>
+    /// Через сколько дней без новостей пора напоминать: срок плюс ещё половина, но не меньше 7 и не больше 30 дней сверху.
+    /// </summary>
+    public static int GetReminderThresholdDays(this NewsCadence cadence)
+    {
+        var interval = cadence.GetIntervalDays();
+        return interval + Math.Clamp(interval / 2, 7, 30);
+    }
 }

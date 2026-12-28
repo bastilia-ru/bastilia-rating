@@ -33,6 +33,8 @@ public sealed class PortalHost : IAsyncDisposable
 
     public Uri BaseAddress { get; private set; } = null!;
 
+    public IServiceProvider Services => factory.Services;
+
     /// <param name="port">0 — любой свободный.</param>
     /// <param name="settings">Настройки портала поверх appsettings.json.</param>
     public static async Task<PortalHost> Start(int port = 0, IReadOnlyDictionary<string, string>? settings = null)

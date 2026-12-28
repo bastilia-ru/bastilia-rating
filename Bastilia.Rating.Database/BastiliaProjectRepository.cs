@@ -102,7 +102,8 @@ internal class BastiliaProjectRepository(IDbContextFactory<AppDbContext> context
            project.PlannedEndDate,
            lastNewsDate,
            project.CreateDate,
-           project.NewsCadence
+           project.NewsCadence,
+           project.LastNewsReminderDate
            );
     }
 }

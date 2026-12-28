@@ -165,6 +165,7 @@ public partial class ProjectsPageSortTests
             AchievementsCount: 1,
             LastNewsDate: lastNewsDate,
             CreateDate: new DateOnly(2020, 1, 1),
-            NewsCadence: NewsCadence.Never);
+            NewsCadence: NewsCadence.Never,
+            LastNewsReminderDate: null);
     }
 }

@@ -32,4 +32,6 @@ internal static class TelegramTestFactory
     public static AchievementMessageBuilder CreateAchievementMessageBuilder() => new(CreateHtmlPreparer());
 
     public static WelcomeMessageBuilder CreateWelcomeMessageBuilder() => new(CreateHtmlPreparer());
+
+    public static NewsReminderMessageBuilder CreateNewsReminderMessageBuilder() => new(CreateHtmlPreparer());
 }

@@ -34,6 +34,8 @@ namespace Bastilia.Rating.Domain
 
         Task SetNewsCadence(BastiliaProjectId projectId, NewsCadence newsCadence);
 
+        Task MarkNewsReminderSent(IReadOnlyCollection<BastiliaProjectId> projectIds, DateOnly date);
+
         Task UpdateCoordinators(BastiliaProjectId projectId, IReadOnlyList<UserIdentification> coordinators);
 
         Task UpdateAchievementTemplate(TemplateId templateId, string name, string description);

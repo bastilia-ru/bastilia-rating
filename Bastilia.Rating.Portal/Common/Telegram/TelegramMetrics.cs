@@ -36,7 +36,7 @@ public static class TelegramMetrics
     /// низкокардинальной: значение тега хранится в памяти Prometheus-экспортера
     /// навсегда, поэтому сюда нельзя класть текст ошибки (<c>TelegramError.Description</c>).
     /// </param>
-    /// <param name="kind">Вид отправки: news, achievement или welcome.</param>
+    /// <param name="kind">Вид отправки: news, news-reminder, achievement или welcome.</param>
     /// <param name="retryable">true, если отправку стоит повторить.</param>
     public static void SendFailed(string kind, string reason, bool retryable)
         => sends.Add(1,
