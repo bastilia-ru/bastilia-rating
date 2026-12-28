@@ -1,3 +1,4 @@
+@using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IProjectService projectService
 @inject NavigationManager navigationManager
@@ -5,22 +6,22 @@
 <JoinCollapsePanel>
     <Header>Завершить проект</Header>
     <ChildContent>
-        <EditForm FormName="CompleteProjectForm" Model="Model" OnValidSubmit="Complete">
-            <div>
-                <label>
-                    Дата окончания проекта:
-                    <InputDate @bind-Value="Model!.EndDate" class="form-control" />
-                </label>
-            </div>
-            <AchievementTemplateNamesInput @bind-ProjectLevel="Model!.ProjectLevel" @bind-Templates="Model!.Templates" />
+        <JoinEditForm FormName="CompleteProjectForm" Model="model" OnValidSubmit="Complete">
+            <DataAnnotationsValidator />
+            <JoinFormRowFor For="() => model.EndDate">
+                <JoinDatePicker @bind-Value="model.EndDate" />
+            </JoinFormRowFor>
+            <AchievementTemplateNamesInput @bind-ProjectLevel="model.ProjectLevel" @bind-Templates="model.Templates" />
             @if (error is not null)
             {
-                <JoinAlert Variation="VariationStyleEnum.Danger">@error</JoinAlert>
+                <JoinErrorMessage>@error</JoinErrorMessage>
             }
-            <div>
-                <JoinButton Submit Label="Завершить проект" Style="VariationStyleEnum.Danger" />
-            </div>
-        </EditForm>
+            <JoinButton Submit Label="Завершить проект" Variation="VariationStyleEnum.Danger" />
+        </JoinEditForm>
+        @* AutoConfirm у кнопки отправки не годится: браузер отправит форму, не дожидаясь ответа. *@
+        <JoinMessageDialog @ref="confirmDialog" Type="MessageDialogType.Confirmation" Caption="Завершить проект" Buttons="confirmButtons">
+            Завершить проект «@ProjectName»? Вернуть его в незавершённые на сайте будет нельзя.
+        </JoinMessageDialog>
     </ChildContent>
 </JoinCollapsePanel>
 
@@ -28,24 +29,19 @@
     [Parameter, EditorRequired]
     public BastiliaProjectId ProjectId { get; set; } = null!;
 
-    [Parameter]
-    public EventCallback OnCompleted { get; set; }
-
-    [SupplyParameterFromForm]
-    private CompleteViewModel? Model { get; set; }
+    [Parameter, EditorRequired]
+    public string ProjectName { get; set; } = null!;
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
+    private readonly CompleteViewModel model = new();
+    private readonly IReadOnlyCollection<DialogButton> confirmButtons = DialogButtons.ConfirmCancel(
+        new DialogButton("complete", "Завершить проект", variation: VariationStyleEnum.Danger));
+    private JoinMessageDialog confirmDialog = null!;
     private string? error;
 
-    protected override void OnInitialized()
-    {
-        Model ??= new CompleteViewModel();
-        base.OnInitialized();
-    }
-
-    private async Task Complete()
+    private async Task Complete(EditContext context)
     {
         var authState = await AuthenticationStateTask!;
         if (!authState.User.IsInRole(BastiliaRoles.President))
@@ -54,21 +50,29 @@
             return;
         }
 
-        if (Model!.Templates.Any(t => string.IsNullOrWhiteSpace(t.Name)))
+        if (model.Templates.Any(t => string.IsNullOrWhiteSpace(t.Name)))
         {
             error = "Заполните название для каждой ачивки уровня";
             return;
         }
         error = null;
 
-        await projectService.CompleteProject(ProjectId, Model.EndDate, Model.ProjectLevel, Model.Templates);
-        await OnCompleted.InvokeAsync();
+        if (!await confirmDialog.ShowBoolModalAsync())
+        {
+            return;
+        }
+
+        await projectService.CompleteProject(ProjectId, model.EndDate!.Value, model.ProjectLevel, model.Templates);
+        context.KeepSubmitProgress();
         navigationManager.NavigateTo(navigationManager.Uri, forceLoad: true);
     }
 
     private class CompleteViewModel
     {
-        public DateOnly EndDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+        [Display(Name = "Дата окончания проекта")]
+        [Required(ErrorMessage = "Укажите дату окончания")]
+        public DateOnly? EndDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+
         public ProjectLevel ProjectLevel { get; set; } = ProjectLevel.XS;
         public AchievementTemplateInput[] Templates { get; set; } = AchievementTemplateInputHelper.CreateDefaults(ProjectLevel.XS);
     }

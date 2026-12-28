@@ -1,33 +1,30 @@
-@using JoinRpg.Common.PrimitiveTypes
+@using System.ComponentModel.DataAnnotations
 @inject IProjectService projectService
-@inject UserLoaderHelper userLoaderHelper
+@inject UserLinkFormLoader userLinkFormLoader
 @inject NavigationManager navigationManager
 
 <JoinCollapsePanel>
     <Header>Координаторы и новости</Header>
     <ChildContent>
-        <EditForm FormName="EditCoordinatorsForm" Model="Model" OnValidSubmit="Submit">
-            <div>
-                <MultiUserInput Label="Координаторы проекта:" @bind-Value="Model!.Coordinators" />
-            </div>
+        <JoinEditForm FormName="EditCoordinatorsForm" EditContext="editContext" OnValidSubmit="Submit">
+            <JoinFormRowFor For="() => model.Coordinators">
+                <UserLinksInput @bind-Values="model.Coordinators" />
+            </JoinFormRowFor>
             @if (IsActive)
             {
-                <div>
-                    <label>
-                        Как часто ждём новостей:
-                        <InputSelect @bind-Value="Model!.NewsCadence" class="form-select">
-                            @foreach (var cadence in Enum.GetValues<NewsCadence>())
-                            {
-                                <option value="@cadence">@cadence.GetNewsCadenceDescription()</option>
-                            }
-                        </InputSelect>
-                    </label>
-                </div>
+                <JoinFormRow Label="Как часто ждём новостей">
+                    <JoinTypedSelector TKey="NewsCadence" TItem="NewsCadence"
+                                       Items="Enum.GetValues<NewsCadence>()"
+                                       KeySelector="cadence => cadence"
+                                       ToListItem="@(cadence => TypedSelectList.CreateItem(cadence, cadence.GetNewsCadenceDescription()))"
+                                       Values="[model.NewsCadence]"
+                                       ValuesChanged="values => model.NewsCadence = values[0]" />
+                </JoinFormRow>
             }
-            <div>
+            <JoinFormRow>
                 <JoinButton Submit Preset="ButtonPreset.Save" />
-            </div>
-        </EditForm>
+            </JoinFormRow>
+        </JoinEditForm>
     </ChildContent>
 </JoinCollapsePanel>
 
@@ -44,39 +41,45 @@
     [Parameter, EditorRequired]
     public bool IsActive { get; set; }
 
-    [Parameter]
-    public EventCallback OnCompleted { get; set; }
-
-    [SupplyParameterFromForm]
-    private EditCoordinatorsViewModel? Model { get; set; }
+    private EditCoordinatorsViewModel model = null!;
+    private EditContext editContext = null!;
+    private SubmitErrors submitErrors = null!;
 
     protected override void OnInitialized()
     {
-        Model ??= new EditCoordinatorsViewModel
+        model = new EditCoordinatorsViewModel
         {
             Coordinators = [.. Coordinators.Select(c => c.Slug ?? c.JoinrpgUserId.Value.ToString())],
             NewsCadence = CurrentCadence,
         };
-        base.OnInitialized();
+        editContext = new EditContext(model);
+        submitErrors = new SubmitErrors(editContext);
     }
 
-    private async Task Submit()
+    private async Task Submit(EditContext context)
     {
-        var users = await userLoaderHelper.LoadUsersWithCheck(Model!.Coordinators);
-        var coordinators = users.Select(u => u.JoinrpgUserId).ToList();
+        var coordinators = await userLinkFormLoader.Load(model.Coordinators);
+        if (coordinators.Errors.Count > 0)
+        {
+            submitErrors.Show(nameof(model.Coordinators), coordinators.Errors);
+            return;
+        }
 
-        await projectService.UpdateCoordinators(ProjectId, coordinators);
+        await projectService.UpdateCoordinators(ProjectId, coordinators.UserIds);
         if (IsActive)
         {
-            await projectService.SetNewsCadence(ProjectId, Model.NewsCadence);
+            await projectService.SetNewsCadence(ProjectId, model.NewsCadence);
         }
-        await OnCompleted.InvokeAsync();
+
+        context.KeepSubmitProgress();
         navigationManager.NavigateTo(navigationManager.Uri, forceLoad: true);
     }
 
     private class EditCoordinatorsViewModel
     {
-        public string[] Coordinators { get; set; } = [];
+        [Display(Name = "Координаторы проекта", Description = Manage.UserLinksDescription)]
+        public IReadOnlyList<string> Coordinators { get; set; } = [];
+
         public NewsCadence NewsCadence { get; set; }
     }
 }

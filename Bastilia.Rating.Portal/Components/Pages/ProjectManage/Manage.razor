@@ -1,6 +1,7 @@
 @page "/project/{ProjectId}/manage"
 @using Bastilia.Rating.Portal.Client.Components.Projects
 @using Bastilia.Rating.Portal.Auth
+@using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @attribute [Authorize]
@@ -8,7 +9,8 @@
 @inject ProjectNavigateHelper projectNavigateHelper
 @inject IAchievementService achievementService
 @inject IAchievementGrantedNotifier achievementNotifier
-@inject UserLoaderHelper userLoaderHelper
+@inject UserLinkFormLoader userLinkFormLoader
+@inject IBastiliaMemberRepository memberRepository
 
 <PageTitle>Админка проекта @project?.ProjectName</PageTitle>
 
@@ -29,31 +31,31 @@
     <JoinAlert Variation="VariationStyleEnum.Warning">Здесь нет ни одной ачивки. Скорее всего данные об этом проекте еще восстанавливаются с архивов.</JoinAlert>
 }
 
+<div class="project-manage">
 <JoinCollapsePanelGroup>
     @if (project.Templates.Count > 0)
     {
         <JoinCollapsePanel Open="true">
             <Header>Добавление ачивки</Header>
             <ChildContent>
-                <EditForm FormName="AddAchievemntForm" Model="AddModel" OnValidSubmit="Add">
-                    <div>
-                        <MultiUserInput @key="addFormResetKey" Label="Пользователь:" @bind-Value="AddModel!.UserId" />
-                    </div>
-                    <div>
-                        <label>
-                            Ачивка:
-                            <InputSelect @bind-Value="AddModel!.TemplateId" class="form-select">
-                                @foreach (var template in project.Templates)
-                                {
-                                    <option value="@template.TemplateId.Value">@template.Name</option>
-                                }
-                            </InputSelect>
-                        </label>
-                    </div>
-                    <div>
+                <JoinEditForm FormName="AddAchievementForm" EditContext="addContext" OnValidSubmit="Add">
+                    <DataAnnotationsValidator />
+                    <JoinFormRowFor For="() => addModel.Users">
+                        <UserLinksInput @bind-Values="addModel.Users" Required="true" />
+                    </JoinFormRowFor>
+                    <JoinFormRowFor For="() => addModel.TemplateId">
+                        <JoinTypedSelector TKey="int" TItem="AchievementTemplate"
+                                           Items="@([.. project.Templates])"
+                                           KeySelector="template => template.TemplateId.Value"
+                                           ToListItem="@(template => TypedSelectList.CreateItem(template.TemplateId.Value, template.Name))"
+                                           @bind-Values="addModel.TemplateId"
+                                           EmptyText="— выберите ачивку —"
+                                           Required="true" />
+                    </JoinFormRowFor>
+                    <JoinFormRow>
                         <JoinButton Submit Preset="ButtonPreset.Add" />
-                    </div>
-                </EditForm>
+                    </JoinFormRow>
+                </JoinEditForm>
             </ChildContent>
         </JoinCollapsePanel>
     }
@@ -65,7 +67,7 @@
             <ChildContent>
                 @foreach (var template in project.Templates)
                 {
-                    <EditTemplateForm Template="template" OnCompleted="ReloadProject" />
+                    <EditTemplateForm @key="template.TemplateId" Template="template" />
                 }
             </ChildContent>
         </JoinCollapsePanel>
@@ -73,48 +75,54 @@
 
     @if (project.EndDate is null && project.ProjectMemberAchievements.Count == 0 && isPresident)
     {
-        <CompleteProjectForm ProjectId="project.BastiliaProjectId" OnCompleted="ReloadProject" />
+        <CompleteProjectForm ProjectId="project.BastiliaProjectId" ProjectName="@project.ProjectName" />
     }
     @if (project.EndDate is not null && project.ProjectLevel is not null)
     {
         @if (project.Templates.Count == 0)
         {
-            <AddTemplatesForm ProjectId="project.BastiliaProjectId" ProjectLevel="project.ProjectLevel.Value" OnCompleted="ReloadProject" />
+            <AddTemplatesForm ProjectId="project.BastiliaProjectId" ProjectLevel="project.ProjectLevel.Value" />
         }
         else
         {
-            <AddTemplateForm ProjectId="project.BastiliaProjectId" ProjectLevel="project.ProjectLevel.Value" OnCompleted="ReloadProject" />
+            <AddTemplateForm ProjectId="project.BastiliaProjectId" ProjectLevel="project.ProjectLevel.Value" />
         }
     }
 
     @if (isPresident)
     {
-        <SetProjectLevelForm ProjectId="project.BastiliaProjectId" CurrentLevel="project.ProjectLevel" OnCompleted="ReloadProject" />
+        <SetProjectLevelForm ProjectId="project.BastiliaProjectId" CurrentLevel="project.ProjectLevel" />
     }
 
-    <EditCoordinatorsForm ProjectId="project.BastiliaProjectId" Coordinators="project.Coordinators" CurrentCadence="project.NewsCadence" IsActive="project.IsActive" OnCompleted="ReloadProject" />
+    <EditCoordinatorsForm ProjectId="project.BastiliaProjectId" Coordinators="project.Coordinators" CurrentCadence="project.NewsCadence" IsActive="project.IsActive" />
 
     @if (isPresident && project.DeletedAt is null)
     {
-        <DeleteProjectForm ProjectId="project.BastiliaProjectId" />
+        <DeleteProjectForm ProjectId="project.BastiliaProjectId" ProjectName="@project.ProjectName" />
     }
 </JoinCollapsePanelGroup>
+</div>
 
 @code {
+    internal const string UserLinksDescription =
+        "ID пользователя, короткий ник из адресной строки (1 или leotsarev) или ссылка на профиль в джойне или тут. Каждого — в отдельной строке, можно вставить сразу список";
+
     [Parameter]
     public string? ProjectId { get; set; }
 
     [CascadingParameter]
     private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
 
-    [SupplyParameterFromForm]
-    private AddViewModel? AddModel { get; set; }
-
     private BastiliaProjectWithDetails? project;
     private bool addedSuccess = false;
     private bool isPresident = false;
     private UserIdentification currentUserId = null!;
-    private int addFormResetKey;
+
+    private AddViewModel addModel = null!;
+    private EditContext addContext = null!;
+    private SubmitErrors addErrors = null!;
+
+    protected override void OnInitialized() => ResetAddForm();
 
     protected override async Task OnParametersSetAsync()
     {
@@ -126,43 +134,64 @@
         project = await projectNavigateHelper.LoadProjectForAdmin(ProjectId!, user);
     }
 
-    protected override void OnInitialized()
-    {
-        AddModel ??= new AddViewModel();
-        AddModel.UserId ??= [];
-        base.OnInitialized();
-    }
-
     private async Task Add()
     {
         addedSuccess = false;
         var authState = await AuthenticationStateTask!;
         project = await projectNavigateHelper.LoadProjectForAdmin(ProjectId!, authState.User);
-        if (project != null)
+        if (project is null)
         {
-            var users = await userLoaderHelper.LoadUsersWithCheck(AddModel!.UserId);
-            foreach (var user in users)
-            {
-                await achievementService.GrantAchivement(project.BastiliaProjectId, user.JoinrpgUserId, new TemplateId(AddModel.TemplateId), currentUserId, null);
-                var template = project.Templates.Single(t => t.TemplateId.Value == AddModel.TemplateId);
-                await achievementNotifier.NotifyAchievementGrantedAsync(user, template, project.ProjectName, project.Slug ?? project.BastiliaProjectId.Value.ToString());
-            }
-            addedSuccess = true;
+            return;
         }
+
+        var template = project.Templates.SingleOrDefault(t => t.TemplateId.Value == addModel.TemplateId[0]);
+        if (template is null)
+        {
+            // Пока форма была открыта, шаблон удалили.
+            addModel.TemplateId = [];
+            addErrors.Show(nameof(addModel.TemplateId), ["Этой ачивки больше нет, выберите другую"]);
+            return;
+        }
+
+        var users = await userLinkFormLoader.Load(addModel.Users);
+        if (users.Errors.Count > 0 || users.UserIds.Count == 0)
+        {
+            addErrors.Show(nameof(addModel.Users), users.Errors.Count > 0 ? users.Errors : [AddViewModel.NoUsersMessage]);
+            return;
+        }
+
+        foreach (var userId in users.UserIds)
+        {
+            var member = await memberRepository.GetByIdAsync(userId)
+                ?? throw new InvalidOperationException($"Пользователь {userId} не найден после импорта");
+            await achievementService.GrantAchivement(project.BastiliaProjectId, userId, template.TemplateId, currentUserId, null);
+            await achievementNotifier.NotifyAchievementGrantedAsync(member, template, project.ProjectName, project.Slug ?? project.BastiliaProjectId.Value.ToString());
+        }
+
+        addedSuccess = true;
+        ResetAddForm();
         project = await projectNavigateHelper.LoadProjectForAdmin(ProjectId!, authState.User);
-        AddModel = new AddViewModel();
-        addFormResetKey++;
+    }
+
+    // Новый EditContext пересоздаёт поля, и форма открывается пустой.
+    private void ResetAddForm()
+    {
+        addModel = new AddViewModel();
+        addContext = new EditContext(addModel);
+        addErrors = new SubmitErrors(addContext);
     }
 
     private class AddViewModel
     {
-        public string[] UserId { get; set; } = [];
-        public int TemplateId { get; set; }
-    }
+        public const string NoUsersMessage = "Укажите хотя бы одного пользователя";
 
-    private async Task ReloadProject()
-    {
-        var authState = await AuthenticationStateTask!;
-        project = await projectNavigateHelper.LoadProjectForAdmin(ProjectId!, authState.User);
+        [Display(Name = "Пользователи", Description = UserLinksDescription)]
+        [MinLength(1, ErrorMessage = NoUsersMessage)]
+        public IReadOnlyList<string> Users { get; set; } = [];
+
+        /// <summary>Одно значение или пусто: <c>JoinTypedSelector</c> работает со списком.</summary>
+        [Display(Name = "Ачивка")]
+        [MinLength(1, ErrorMessage = "Выберите ачивку")]
+        public int[] TemplateId { get; set; } = [];
     }
 }

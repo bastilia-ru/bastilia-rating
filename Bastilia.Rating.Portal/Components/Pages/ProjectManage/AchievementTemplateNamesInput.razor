@@ -1,37 +1,23 @@
 @if (LevelSelectable)
 {
-    <div>
-        <label>
-            Уровень проекта:
-            <InputSelect TValue="ProjectLevel" Value="ProjectLevel" ValueChanged="OnProjectLevelChanged" ValueExpression="() => ProjectLevel" class="form-select">
-                <option value="@ProjectLevel.XS">XS</option>
-                <option value="@ProjectLevel.S">S</option>
-                <option value="@ProjectLevel.M">M</option>
-                <option value="@ProjectLevel.L">L</option>
-            </InputSelect>
-        </label>
-    </div>
+    <JoinFormRow Label="Уровень проекта">
+        <JoinEnumSelector TValue="ProjectLevel" Value="ProjectLevel" ValueChanged="OnProjectLevelChanged" />
+    </JoinFormRow>
 }
-<div class="alert alert-info">@ProjectLevel.GetSizeDescription()</div>
-@{ var ratingValues = ProjectLevel.GetAchievementRatingValues(); }
-@for (var i = 0; i < ratingValues.Count; i++)
+<JoinAlert Variation="VariationStyleEnum.Info">@ProjectLevel.GetSizeDescription()</JoinAlert>
+@foreach (var template in Templates)
 {
-    var index = i;
-    <div class="border rounded p-3 mb-3">
-        <div class="fw-bold mb-2">Ачивка за @Bastilia.Rating.Portal.Client.CountHelper.DisplayCount(ratingValues[index], "балл", "балла", "баллов")</div>
-        <div class="mb-2">
-            <label>
-                Название:
-                <InputText @bind-Value="Templates[index].Name" class="form-control" />
-            </label>
-        </div>
-        <div>
-            <label>
-                Описание:
-                <InputTextArea @bind-Value="Templates[index].Description" class="form-control" />
-            </label>
-        </div>
-    </div>
+    <JoinPanel @key="template">
+        <Header>Ачивка за @Bastilia.Rating.Portal.Client.CountHelper.DisplayCount(template.RatingValue, "балл", "балла", "баллов")</Header>
+        <ChildContent>
+            <JoinFormRow Label="Название">
+                <JoinTextInput @bind-Value="template.Name" />
+            </JoinFormRow>
+            <JoinFormRow Label="Описание">
+                <JoinTextArea @bind-Value="template.Description" MaxLength="AddTemplateForm.MaxDescriptionLength" ShowCounter="true" />
+            </JoinFormRow>
+        </ChildContent>
+    </JoinPanel>
 }
 
 @code {

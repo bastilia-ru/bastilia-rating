@@ -1,0 +1,55 @@
+@*
+    Многострочное поле для текста, который может оказаться длинным. JoinTextArea в интерактивной серверной форме
+    присылает весь текст одним сообщением при каждой правке, а SignalR рвёт соединение на сообщении больше 32 КБ
+    (около 8000 русских букв), и правка молча теряется. Здесь обработчиков у поля нет: правки остаются в браузере,
+    а текст целиком читается потоком, по частям, когда форму сохраняют.
+*@
+@inject IJSRuntime jsRuntime
+@inject ILogger<LongTextInput> logger
+
+<textarea @ref="textArea" id="@inputId" class="join-input long-text-input" rows="4" value="@initialText"></textarea>
+
+@code {
+    private const long MaxBytes = 1024 * 1024;
+
+    /// <summary>Текст, с которым открывается поле. Введённое пользователем отдаёт <see cref="ReadText"/>.</summary>
+    [Parameter, EditorRequired]
+    public string InitialValue { get; set; } = "";
+
+    [CascadingParameter]
+    private FormRowLabelTarget? LabelTarget { get; set; }
+
+    private ElementReference textArea;
+    private string? inputId;
+    private string initialText = "";
+
+    // Запоминаем один раз: если страница перечитает проект, несохранённая правка не затрётся.
+    protected override void OnInitialized() => initialText = InitialValue;
+
+    protected override void OnParametersSet() => inputId = LabelTarget?.Claim(this);
+
+    /// <summary>Текст из поля или ошибка для пользователя, если прочитать его не удалось.</summary>
+    public async Task<(string Text, string? Error)> ReadText()
+    {
+        try
+        {
+            await using var module = await jsRuntime.InvokeAsync<IJSObjectReference>("import",
+                $"./{Assets["Components/Pages/ProjectManage/LongTextInput.razor.js"]}");
+            await using var text = await module.InvokeAsync<IJSStreamReference>("readText", textArea);
+            if (text.Length > MaxBytes)
+            {
+                return ("", "Описание слишком длинное, сократите его");
+            }
+
+            await using var stream = await text.OpenReadStreamAsync(MaxBytes);
+            using var reader = new StreamReader(stream);
+            return ((await reader.ReadToEndAsync())[..^1], null);
+        }
+        // Ошибка в браузере, нет ответа вовремя (TaskCanceledException, TimeoutException) или поток оборвался.
+        catch (Exception exception) when (exception is JSException or OperationCanceledException or TimeoutException or InvalidOperationException)
+        {
+            logger.LogWarning(exception, "Не удалось прочитать текст поля при сохранении формы");
+            return ("", "Не удалось прочитать описание, попробуйте сохранить ещё раз");
+        }
+    }
+}

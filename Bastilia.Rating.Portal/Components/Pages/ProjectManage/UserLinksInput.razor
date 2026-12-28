@@ -1,0 +1,80 @@
+@*
+    JoinUserLinkEditor, в который можно вставить список столбиком — так выдают ачивку сразу многим. Сам он однострочный:
+    браузер склеил бы строки («1» и «42» стали бы «142»), и ачивка могла бы уйти чужому человеку.
+*@
+@using System.Linq.Expressions
+@implements IDisposable
+@inject IJSRuntime jsRuntime
+@inject ILogger<UserLinksInput> logger
+
+<div @ref="root">
+    <JoinUserLinkEditor Multiple="true" Values="Values" ValuesChanged="ValuesChanged" ValuesExpression="ValuesExpression" Required="Required" />
+    @if (pasteRejected)
+    {
+        <JoinErrorMessage>Слишком длинный список. Вставьте его по частям, не больше 5000 символов за раз.</JoinErrorMessage>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> Values { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<IReadOnlyList<string>> ValuesChanged { get; set; }
+
+    [Parameter, EditorRequired]
+    public Expression<Func<IReadOnlyList<string>>> ValuesExpression { get; set; } = null!;
+
+    [Parameter]
+    public bool Required { get; set; }
+
+    [CascadingParameter]
+    private EditContext? EditContext { get; set; }
+
+    private ElementReference root;
+    private DotNetObjectReference<UserLinksInput>? self;
+    private bool pasteRejected;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        self = DotNetObjectReference.Create(this);
+        try
+        {
+            await using var module = await jsRuntime.InvokeAsync<IJSObjectReference>("import",
+                $"./{Assets["Components/Pages/ProjectManage/UserLinksInput.razor.js"]}");
+            await module.InvokeVoidAsync("handleListPaste", root, self);
+        }
+        catch (JSException exception)
+        {
+            // Поле работает и без этого, только список придётся вводить по одному.
+            logger.LogWarning(exception, "Не удалось включить вставку списка пользователей");
+        }
+        catch (Exception exception) when (exception is JSDisconnectedException or ObjectDisposedException)
+        {
+            // Страницу уже закрыли или ушли с неё.
+        }
+    }
+
+    /// <summary>Ставит вставленный список на место строки, в которую вставляли.</summary>
+    [JSInvokable]
+    public async Task PasteRows(int row, string[] userLinks)
+    {
+        pasteRejected = false;
+        await ValuesChanged.InvokeAsync([.. Values.Take(row), .. userLinks, .. Values.Skip(row + 1)]);
+        EditContext?.NotifyFieldChanged(FieldIdentifier.Create(ValuesExpression));
+    }
+
+    [JSInvokable]
+    public void RejectPaste()
+    {
+        pasteRejected = true;
+        StateHasChanged();
+    }
+
+    public void Dispose() => self?.Dispose();
+}
