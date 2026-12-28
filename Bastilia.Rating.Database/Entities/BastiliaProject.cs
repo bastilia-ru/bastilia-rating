@@ -18,7 +18,10 @@ public class BastiliaProject
     public bool? ProjectOfTheYear { get; set; }
     public ProjectLevel? ProjectLevel { get; set; }
     public NewsCadence NewsCadence { get; set; } = NewsCadence.Monthly;
+    /// <summary>Когда последний раз напоминали, что давно нет новостей. Сбрасывается при публикации новости.</summary>
     public DateOnly? LastNewsReminderDate { get; set; }
+    /// <summary>Сколько таких напоминаний отправлено с последней новости.</summary>
+    public int NewsRemindersSent { get; set; }
 
     public int? JoinrpgProjectId { get; set; }
     public int? KogdaIgraProjectId { get; set; }

@@ -1,4 +1,5 @@
 using Bastilia.Rating.Domain;
+using JoinRpg.Common.PrimitiveTypes;
 using JoinRpg.Common.WebInfrastructure.Job;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -27,5 +28,14 @@ public class NewsReminderStorageTests
         (await repository.GetByIdAsync(id))!.LastNewsReminderDate.ShouldBe(date);
         (await repository.GetAllProjects()).Where(p => p.LastNewsReminderDate is not null)
             .ShouldHaveSingleItem().BastiliaProjectId.ShouldBe(id);
+
+        await service.MarkNewsReminderSent([id], date.AddDays(7));
+        (await repository.GetByIdAsync(id))!.NewsRemindersSent.ShouldBe(2);
+
+        await scope.ServiceProvider.GetRequiredService<IProjectNewsService>()
+            .Publish(id, new UserIdentification(SeedData.CoordinatorId), "Новость");
+        var project = (await repository.GetByIdAsync(id))!;
+        project.LastNewsReminderDate.ShouldBeNull();
+        project.NewsRemindersSent.ShouldBe(0);
     }
 }

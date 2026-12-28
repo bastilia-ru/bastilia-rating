@@ -101,7 +101,9 @@ namespace Bastilia.Rating.Database.DbServices
         {
             await appDbContext.Set<Entities.BastiliaProject>()
                 .Where(x => projectIds.Contains(x.BastiliaProjectId))
-                .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.LastNewsReminderDate, date));
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(x => x.LastNewsReminderDate, date)
+                    .SetProperty(x => x.NewsRemindersSent, x => x.NewsRemindersSent + 1));
         }
 
         public async Task UpdateAchievementTemplate(TemplateId templateId, string name, string description)

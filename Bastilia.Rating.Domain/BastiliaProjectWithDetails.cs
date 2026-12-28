@@ -20,11 +20,13 @@ namespace Bastilia.Rating.Domain
                                           DateTimeOffset? lastNewsDate,
                                           DateOnly createDate,
                                           NewsCadence newsCadence,
-                                          DateOnly? lastNewsReminderDate
+                                          DateOnly? lastNewsReminderDate,
+                                          int newsRemindersSent
                                           )
             : base(BastiliaProjectId, ProjectName, ProjectType, BrandType, OngoingProject, ProjectOfTheYear,
                    JoinrpgProjectId, KogdaIgraProjectId, ProjectUri, Coordinators, endDate, projectLevel, HowToHelp, ProjectIconUri, slug, deletedAt, lastUpdatedAt,
-                   plannedEndDate, Templates.Count, ProjectMemberAchievements.Count, lastNewsDate, createDate, newsCadence, lastNewsReminderDate)
+                   plannedEndDate, Templates.Count, ProjectMemberAchievements.Count, lastNewsDate, createDate, newsCadence,
+                   lastNewsReminderDate, newsRemindersSent)
         {
             this.ProjectMemberAchievements = ProjectMemberAchievements;
             this.Templates = Templates;

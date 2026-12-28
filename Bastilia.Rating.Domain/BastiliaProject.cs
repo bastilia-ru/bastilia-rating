@@ -31,12 +31,10 @@ public record BastiliaProject(BastiliaProjectId BastiliaProjectId,
                               DateTimeOffset? LastNewsDate,
                               DateOnly CreateDate,
                               NewsCadence NewsCadence,
-                              DateOnly? LastNewsReminderDate
+                              DateOnly? LastNewsReminderDate,
+                              int NewsRemindersSent
                               ) : IBastiliaProjectLink
 {
-    /// <summary>Как часто напоминаем об одном и том же проекте.</summary>
-    public const int NewsReminderIntervalDays = 7;
-
     public bool IsActive => Status != ProjectStatus.Completed && Status != ProjectStatus.Deleted;
     public ProjectStatus Status { get; } = CalculateStatus(OngoingProject, EndDate, DeletedAt);
     public bool HelpRequired => !string.IsNullOrWhiteSpace(HowToHelp) && IsActive;
@@ -48,12 +46,24 @@ public record BastiliaProject(BastiliaProjectId BastiliaProjectId,
         ? CreateDate
         : DateOnly.FromDateTime(LastNewsDate.Value.UtcDateTime);
 
-    /// <summary>Новостей нет существенно дольше обещанного, и в последнюю неделю об этом не напоминали.</summary>
+    /// <summary>Новостей нет существенно дольше обещанного, и с прошлого напоминания прошло достаточно времени.</summary>
     public bool IsNewsReminderDue(DateOnly today) =>
         Status == ProjectStatus.Ongoing
         && NewsCadence != NewsCadence.Never
         && LastNewsOrCreateDate < today.AddDays(-NewsCadence.GetReminderThresholdDays())
-        && (LastNewsReminderDate is null || LastNewsReminderDate <= today.AddDays(-NewsReminderIntervalDays));
+        && (LastNewsReminderDate is null || LastNewsReminderDate <= today.AddDays(-GetNewsReminderPauseDays(NewsRemindersSent)));
+
+    /// <summary>
+    /// Пауза перед следующим напоминанием: каждый раз вдвое длиннее, но не больше 30 дней — 7, 14, 28, 30, 30…
+    /// </summary>
+    /// <param name="remindersSent">Сколько напоминаний уже отправлено с последней новости.</param>
+    public static int GetNewsReminderPauseDays(int remindersSent) => remindersSent switch
+    {
+        <= 1 => 7,
+        2 => 14,
+        3 => 28,
+        _ => 30,
+    };
 
     private static ProjectStatus CalculateStatus(bool ongoingProject, DateOnly? endDate, DateTimeOffset? deletedAt)
     {

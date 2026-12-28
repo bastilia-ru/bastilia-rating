@@ -248,6 +248,6 @@ public class ErrorPagesTests(ErrorPagesTests.PortalFactory factory) : IClassFixt
             endDate: null, projectLevel: null, HowToHelp: "", ProjectDescription: "",
             ProjectIconUri: new Uri("https://example.org/icon.png"), slug: null, deletedAt: null, lastUpdatedAt: null,
             plannedEndDate: null, lastNewsDate: null, createDate: new DateOnly(2026, 1, 1), newsCadence: default,
-            lastNewsReminderDate: null);
+            lastNewsReminderDate: null, newsRemindersSent: 0);
     }
 }

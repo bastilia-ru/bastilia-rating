@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228074958_AddLastNewsReminderDate";
+    public override string LastMigrationId => "20261228081438_AddNewsReminders";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -160,6 +160,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .ValueGeneratedOnAdd()
                     .HasColumnType("integer")
                     .HasDefaultValue(2);
+
+                b.Property<int>("NewsRemindersSent")
+                    .HasColumnType("integer");
 
                 b.Property<bool>("OngoingProject")
                     .HasColumnType("boolean");

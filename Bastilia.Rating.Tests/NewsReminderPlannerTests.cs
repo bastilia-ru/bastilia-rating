@@ -17,11 +17,30 @@ public class NewsReminderPlannerTests
         CreateProject(1, daysWithoutNews: threshold + 1, cadence: cadence).IsNewsReminderDue(Today).ShouldBeTrue();
     }
 
+    /// <summary>Прогоняет ежедневную джобу и сверяет, на какой день без новостей придёт каждое напоминание.</summary>
     [Theory]
-    [InlineData(6, false)]
-    [InlineData(7, true)]
-    public void Due_AgainInAWeek(int daysSinceReminder, bool expected)
-        => CreateProject(1, lastReminder: Today.AddDays(-daysSinceReminder)).IsNewsReminderDue(Today).ShouldBe(expected);
+    [InlineData(NewsCadence.Weekly, new[] { 15, 22, 36, 64, 94, 124 })]
+    [InlineData(NewsCadence.Biweekly, new[] { 22, 29, 43, 71, 101, 131 })]
+    [InlineData(NewsCadence.Monthly, new[] { 46, 53, 67, 95, 125, 155 })]
+    [InlineData(NewsCadence.Quarterly, new[] { 123, 130, 144, 172, 202, 232 })]
+    [InlineData(NewsCadence.Yearly, new[] { 396, 403, 417, 445, 475, 505 })]
+    public void Schedule_SlowsDownToMonthly(NewsCadence cadence, int[] expectedDays)
+    {
+        var project = CreateProject(1, daysWithoutNews: 0, cadence: cadence);
+        List<int> reminderDays = [];
+
+        for (var day = 1; reminderDays.Count < expectedDays.Length && day < 1000; day++)
+        {
+            var date = Today.AddDays(day);
+            if (project.IsNewsReminderDue(date))
+            {
+                reminderDays.Add(day);
+                project = project with { LastNewsReminderDate = date, NewsRemindersSent = project.NewsRemindersSent + 1 };
+            }
+        }
+
+        reminderDays.ShouldBe(expectedDays);
+    }
 
     [Fact]
     public void Due_WithoutNews_CountsFromCreation()

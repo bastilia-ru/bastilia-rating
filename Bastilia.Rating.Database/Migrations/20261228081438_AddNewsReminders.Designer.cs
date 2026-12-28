@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Bastilia.Rating.Database.Migrations;
 
 [DbContext(typeof(AppDbContext))]
-[Migration("20261228074958_AddLastNewsReminderDate")]
-partial class _20261228074958_AddLastNewsReminderDate
+[Migration("20261228081438_AddNewsReminders")]
+partial class _20261228081438_AddNewsReminders
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -158,6 +158,9 @@ partial class _20261228074958_AddLastNewsReminderDate
                     .ValueGeneratedOnAdd()
                     .HasColumnType("integer")
                     .HasDefaultValue(2);
+
+                b.Property<int>("NewsRemindersSent")
+                    .HasColumnType("integer");
 
                 b.Property<bool>("OngoingProject")
                     .HasColumnType("boolean");
