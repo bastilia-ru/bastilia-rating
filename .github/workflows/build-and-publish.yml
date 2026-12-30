@@ -16,6 +16,9 @@ env:
   APP_PROJECT: ./Bastilia.Rating.Portal/Bastilia.Rating.Portal.csproj
   MIGRATOR_PROJECT: ./Bastilia.Rating.Migrator/Bastilia.Rating.Migrator.csproj
 
+  # Образы для зеркала в Yandex: джоб yandex-mirror берёт их отсюда, а не собирает заново.
+  IMAGES_ARTIFACT: images
+
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
 
@@ -28,6 +31,8 @@ jobs:
       checks: write
       actions: write
       statuses: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
 
     steps:
     - name: Checkout Repo
@@ -37,7 +42,7 @@ jobs:
 
     - name: Calculate version  # Fills env.CALCULATED_VERSION and env.CALCULATED_VERSION_IS_RELEASE
       id: version
-      uses: joinrpg/deploy-actions/calculate-version@v1
+      uses: joinrpg/deploy-actions/calculate-version@v1.2.1
       with:
         ref-name: ${{ github.ref_name }}
         ref-type: ${{ github.ref_type }}
@@ -100,7 +105,7 @@ jobs:
     - name: Log in to Selectel Container Registry
       if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
       id: login-cr
-      uses: joinrpg/deploy-actions/selectel-cr-login@v1
+      uses: joinrpg/deploy-actions/selectel-cr-login@v1.2.1
       with:
         username: ${{ vars.SELECTEL_CR_USERNAME }}
         password: ${{ secrets.SELECTEL_CR_PASSWORD }}
@@ -109,7 +114,7 @@ jobs:
     # Selectel возвращает в Location внутренний адрес (*.craas-service.svc) и загрузка слоёв падает.
     - name: Publish images
       if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
-      uses: joinrpg/deploy-actions/publish-dotnet-containers@v1
+      uses: joinrpg/deploy-actions/publish-dotnet-containers@v1.2.1
       with:
         version: ${{ env.CALCULATED_VERSION }}
         extra-publish-args: --no-build
@@ -129,3 +134,51 @@ jobs:
         path: image-version.txt
         # Артефакты общие для всех попыток прогона: без overwrite повторный запуск publish упадёт с 409.
         overwrite: true
+
+    # continue-on-error у этих двух шагов и у yandex-mirror: deploy-prod-auto ждёт зелёной сборки, и сбой зеркала
+    # остановил бы автодеплой на прод, хотя прод берёт образы из Selectel. Убрать, когда деплой переедет в Yandex.
+    - name: Save images for Yandex
+      if: github.ref == 'refs/heads/master' || github.ref_type == 'tag'
+      continue-on-error: true
+      env:
+        VERSION: ${{ env.CALCULATED_VERSION }}
+      run: docker save --output "${RUNNER_TEMP}/images.tar" "joinrpg/bastilia-rating:${VERSION}" "joinrpg/bastilia-rating-migrator:${VERSION}"
+
+    - name: Upload images for Yandex
+      if: github.ref == 'refs/heads/master' || github.ref_type == 'tag'
+      continue-on-error: true
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ env.IMAGES_ARTIFACT }}
+        path: ${{ runner.temp }}/images.tar
+        retention-days: 7  # запас, чтобы перезапустить только yandex-mirror
+        overwrite: true  # иначе повторный запуск джоба упадёт: артефакт с таким именем уже есть
+
+  # TODO: на время переезда в Yandex Cloud пишем в оба облака (joinrpg/joinrpg-net#6939).
+  # Отдельный джоб, потому что environment действует на джоб целиком, а yc-registry доступен только
+  # из master и тегов v*: в джобе build он сломал бы сборку на PR.
+  # Перезапуск этого джоба снова запускает deploy-prod-auto: если прод вручную откатили, а новее сборки нет,
+  # автодеплой вернёт откаченную версию.
+  yandex-mirror:
+    name: Mirror images to Yandex
+    needs: build
+    if: github.ref == 'refs/heads/master' || github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    # К этому environment привязан сервисный аккаунт в Yandex Cloud: имя входит в subject токена, не менять.
+    environment: yc-registry
+    permissions:
+      id-token: write  # вход в Yandex Cloud через GitHub OIDC, без ключа
+
+    steps:
+    - name: Mirror images to Yandex
+      timeout-minutes: 10  # автодеплой ждёт конца всего прогона, зависшее зеркало не должно его держать
+      uses: joinrpg/deploy-actions/yandex-mirror@v1.2.1
+      with:
+        artifact: ${{ env.IMAGES_ARTIFACT }}
+        yc-sa-id: ajekkt93274ddgh74tf3  # bastilia-ru-ci-uploader
+        registry: cr.yandex/crp54lmmh2i4829mf2rc
+        version: ${{ needs.build.outputs.version }}
+        images: |
+          joinrpg/bastilia-rating=bastilia-rating
+          joinrpg/bastilia-rating-migrator=bastilia-rating-migrator
