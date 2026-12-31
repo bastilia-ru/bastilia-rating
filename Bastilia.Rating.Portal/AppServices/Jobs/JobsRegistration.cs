@@ -7,6 +7,7 @@ internal static class JobsRegistration
     public static void AddBastiliaJobs(this IServiceCollection services)
     {
         services.AddJob<NewsReminderJob>();
+        services.AddJob<RefreshUsersJob>();
         services.AddTransient<IJobImpersonator, RobotJobImpersonator>();
     }
 }

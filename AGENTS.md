@@ -216,7 +216,7 @@ PR принимает только человек — кнопкой в инте
 
 ### Внешние интеграции
 
-- **JoinRPG** — данные пользователей/персонажей импортируются через `JoinUserInfoClient` (настройка: `JoinConnectOptions`).
+- **JoinRPG** — данные пользователей/персонажей импортируются через `JoinUserInfoClient` (настройка: `JoinConnectOptions`). Ник и аватарка обновляются при входе и ежедневной джобой `RefreshUsersJob`.
 - **КогдаИгра** — данные игрового календаря через `JoinRpg.Common.KogdaIgraClient` (настройка: секция `KogdaIgra`).
 - **iCal** — экспорт календаря: `GET /api/calendar/ical`.
 
