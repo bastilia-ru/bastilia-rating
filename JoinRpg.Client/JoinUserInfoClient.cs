@@ -15,25 +15,25 @@ namespace JoinRpg.Client
 
         private string? accessToken = null;
 
-        public async Task<PlayerInfo?> GetUserInfo(int userId)
+        public async Task<PlayerInfo?> GetUserInfo(int userId, CancellationToken cancellationToken = default)
         {
-            accessToken ??= await AuthenticateAsync();
+            accessToken ??= await AuthenticateAsync(cancellationToken);
 
             // Заголовки — на запрос, а не в DefaultRequestHeaders: там User-Agent удлинялся бы с каждым вызовом.
             using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"{host}/x-api/users/{userId}"));
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
             request.Headers.UserAgent.ParseAdd("Mozilla/5.0 (compatible; RatingbastiliaRu/1.0)");
-            using var response = await httpClient.SendAsync(request);
+            using var response = await httpClient.SendAsync(request, cancellationToken);
             if (response.StatusCode == HttpStatusCode.Unauthorized)
             {
                 // Токен истёк: клиент живёт, пока открыта страница. Следующий вызов получит новый.
                 accessToken = null;
             }
             response.EnsureSuccessStatusCode();
-            return await response.Content.ReadFromJsonAsync<PlayerInfo>();
+            return await response.Content.ReadFromJsonAsync<PlayerInfo>(cancellationToken);
         }
 
-        private async Task<string?> AuthenticateAsync()
+        private async Task<string?> AuthenticateAsync(CancellationToken cancellationToken)
         {
             try
             {
@@ -46,11 +46,11 @@ namespace JoinRpg.Client
 
                 var content = new FormUrlEncodedContent(formData);
 
-                var response = await httpClient.PostAsync($"{host}/x-api/token", content);
+                var response = await httpClient.PostAsync($"{host}/x-api/token", content, cancellationToken);
 
                 if (response.IsSuccessStatusCode)
                 {
-                    var tokenResponse = await response.Content.ReadFromJsonAsync<TokenResponse>();
+                    var tokenResponse = await response.Content.ReadFromJsonAsync<TokenResponse>(cancellationToken);
 
                     if (tokenResponse?.access_token != null)
                     {
@@ -58,11 +58,11 @@ namespace JoinRpg.Client
                     }
                 }
                 logger.LogWarning("Ошибка авторизации: {StatusCode}", response.StatusCode);
-                var errorResponse = await response.Content.ReadAsStringAsync();
+                var errorResponse = await response.Content.ReadAsStringAsync(cancellationToken);
                 logger.LogWarning("Ответ сервера: {ErrorResponse}", errorResponse);
                 return null;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogWarning("Ошибка при авторизации: {Message}", ex.Message);
                 return null;

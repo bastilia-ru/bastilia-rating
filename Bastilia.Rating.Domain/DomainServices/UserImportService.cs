@@ -56,6 +56,30 @@ public class UserImportService(IBastiliaMemberRepository bastiliaMemberRepositor
         return await ImportUserById(userId, telegram);
     }
 
+    /// <summary>
+    /// Обновляет ник и аватарку уже известного пользователя из joinrpg. Привязку Telegram не трогает: она приходит только при входе.
+    /// Пустые значения из ответа прежние данные не затирают. Ошибки запроса к joinrpg пробрасываются.
+    /// </summary>
+    /// <returns><see langword="true"/>, если данные изменились и сохранены.</returns>
+    public async Task<bool> RefreshUser(BastiliaMember user, CancellationToken cancellationToken = default)
+    {
+        var info = await joinUserInfoClient.GetUserInfo(user.JoinrpgUserId.Value, cancellationToken);
+
+        var newNickName = GetChanged(user.UserName, info?.NickName);
+        var newAvatarUrl = GetChanged(user.AvatarUrl, info?.AvatarUrl);
+        if (newNickName is null && newAvatarUrl is null)
+        {
+            return false;
+        }
+
+        // Старые и новые значения пишет в лог сам UpdateUser.
+        _ = await userDbService.UpdateUser(user.JoinrpgUserId, newNickName, newAvatarUrl);
+        return true;
+
+        static string? GetChanged(string oldValue, string? newValue)
+            => string.IsNullOrWhiteSpace(newValue) || newValue == oldValue ? null : newValue;
+    }
+
     private bool IsTelegramChanged(BastiliaMember user, TelegramSocialLink? telegram)
     {
         if (telegram is null)
